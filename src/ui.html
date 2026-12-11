@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Harnisch-Designer</title>
-<meta name="claude:search" content="Ein Werkzeug zum Entwerfen von Lederharnischen: Körpermaße wie beim Schneider eingeben, eine Vorlage wählen, Ringe am 3D-Körper verschieben. Die Riemen laufen straff über den Körper, ihre Längen werden mit Zugaben für Ringe und Schnallen berechnet, dazu Zuschnittliste, Beschlagliste und Lederbedarf. Dunkle, kompakte Oberfläche mit 3D-Puppe in der Mitte.">
+<meta name="claude:search" content="Ein Werkzeug zum Entwerfen von Lederharnischen: Körpermaße wie beim Schneider eingeben, ein realistischer 3D-Körper passt sich an, eine Vorlage wählen und Ringe am Körper verschieben. Die Riemen laufen straff über den Körper, ihre Längen werden mit Zugaben für Ringe und Schnallen berechnet, dazu Zuschnittliste, Beschlagliste und Lederbedarf. Dunkle, kompakte Oberfläche mit 3D-Puppe in der Mitte.">
 <style>
 /* VOICE: ruhige Werkstatt am Abend, präzise wie ein Schnittmuster
    IDEA: die Schneiderpuppe auf dem Arbeitstisch, daneben der Zuschnittzettel
@@ -73,12 +73,14 @@ textarea{width:100%;min-height:90px;font:12px ui-monospace,monospace;background:
   <div><h1>Harnisch-Designer</h1><div class="sub">Maße eingeben, Vorlage wählen, Ringe am Körper verschieben. Alle Längen in cm.</div></div>
   <div>
     <h2>Körper</h2>
-    <div class="seg" id="presets"><button data-p="frau">Grundkörper Frau</button><button data-p="mann">Grundkörper Mann</button></div>
+    <div class="seg" id="presets"><button data-p="frau">Frau</button><button data-p="mann">Mann</button></div>
+    <div class="seg" id="models" style="margin-top:8px"><button data-mo="mesh">Realistisch</button><button data-mo="puppe">Schneiderpuppe</button></div>
+    <div class="sub" id="modelInfo"></div>
   </div>
   <div><h2>Schneidermaße</h2><div id="meas"></div>
     <details><summary>Weitere Maße</summary><div id="meas2"></div></details>
   </div>
-  <div><h2>Messkontrolle am Modell</h2><div class="chk" id="check"></div></div>
+  <div><h2 id="chkH">Messkontrolle am Modell</h2><div class="chk" id="check"></div></div>
   <div><h2>Material und Zugaben</h2><div id="mat"></div></div>
   <div><h2>Projekt</h2>
     <div class="seg"><button id="cpProj">Projekt kopieren</button><label class="btn" for="ldFile">Projektdatei laden</label><input id="ldFile" type="file" accept=".json,application/json" hidden></div>
@@ -105,6 +107,7 @@ textarea{width:100%;min-height:90px;font:12px ui-monospace,monospace;background:
 </div>
 <div class="toast" id="toast"></div>
 <script>/*CORE*/</script>
+<script>/*MESH*/</script>
 <script src="/*THREE*/"></script>
 <script>
 {
@@ -120,7 +123,7 @@ const MAT = [
   ['rivets', 'Nieten je Umschlag', 'Stk.', 0, 4, 1], ['waste', 'Verschnitt', '%', 0, 40, 5],
 ];
 const KEY = 'harnisch-designer-v1';
-let S = { m: { ...PRESETS.frau }, set: { ...DEFAULT_SET }, tpl: 'body', over: {}, finish: 'Silber' };
+let S = { m: { ...PRESETS.frau }, set: { ...DEFAULT_SET }, tpl: 'body', over: {}, finish: 'Silber', sex: 'frau', model: 'mesh' };
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.m) S = { ...S, ...j, m: { ...S.m, ...j.m }, set: { ...S.set, ...j.set } }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); };
@@ -133,6 +136,8 @@ function renderForms() {
   $('meas2').innerHTML = MEASURES.filter((x) => !x[2]).map(([k, l, , h]) => fld('m_' + k, l, h, S.m[k], 'cm', 5, 60, 0.5)).join('');
   $('mat').innerHTML = MAT.map(([k, l, u, a, b, st]) => fld('s_' + k, l + ` (${u})`, '', S.set[k], u, a, b, st)).join('') +
     `<div class="f"><label>Beschläge</label><div class="seg" id="fin">${['Silber', 'Schwarz', 'Gold'].map((f) => `<button data-f="${f}" class="${S.finish === f ? 'on' : ''}" style="min-height:34px;padding:4px 8px">${f}</button>`).join('')}</div></div>`;
+  for (const b of document.querySelectorAll('[data-p]')) b.classList.toggle('on', b.dataset.p === S.sex);
+  for (const b of document.querySelectorAll('[data-mo]')) b.classList.toggle('on', b.dataset.mo === S.model);
   $('tpls').innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="tpl ${S.tpl === k ? 'on' : ''}" data-t="${k}">${esc(t.name)}<span>${esc(t.hint)}</span></button>`).join('');
 }
 renderForms();
@@ -144,7 +149,8 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.p) { S.m = { ...PRESETS[b.dataset.p] }; renderForms(); schedule(true); }
+  if (b.dataset.p) { S.sex = b.dataset.p; S.m = { ...PRESETS[b.dataset.p] }; renderForms(); schedule(true, true); }
+  else if (b.dataset.mo) { S.model = b.dataset.mo; renderForms(); schedule(true, true); }
   else if (b.dataset.t) { S.tpl = b.dataset.t; renderForms(); schedule(false); }
   else if (b.dataset.f) { S.finish = b.dataset.f; renderForms(); schedule(false); }
   else if (b.dataset.v != null) { V.ry = +b.dataset.v * Math.PI / 180; V.rx = 0.08; camUpdate(); }
@@ -164,10 +170,24 @@ $('cpCsv').onclick = () => {
 };
 
 // --- Rechnen ---
-let body = null, R = null, G = [], hover = null, dirtyBody = true, pending = false;
-function schedule(bodyChanged) { if (bodyChanged) dirtyBody = true; if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; compute(); }); }
+let body = null, R = null, G = [], hover = null, dirtyBody = true, pending = false, D = null, bodyTimer = 0;
+// Körper neu rechnen ist beim realistischen Modell teurer (~1 s): beim Tippen kurz warten
+function schedule(bodyChanged, now) {
+  if (bodyChanged) {
+    dirtyBody = true;
+    if (S.model === 'mesh' && D && !now) { clearTimeout(bodyTimer); $('chkH').textContent = 'Messkontrolle: Körper wird angepasst …'; bodyTimer = setTimeout(() => schedule(false), 450); return; }
+  }
+  if (pending) return; pending = true;
+  requestAnimationFrame(() => { pending = false; if (dirtyBody && S.model === 'mesh' && D) { $('chkH').textContent = 'Messkontrolle: Körper wird angepasst …'; setTimeout(compute, 30); } else compute(); });
+}
 function compute() {
-  if (dirtyBody) { body = buildBody(S.m); dirtyBody = false; if (window.THREE) buildBodyMesh(); }
+  if (dirtyBody) {
+    const mesh = S.model === 'mesh' && D;
+    body = mesh ? MeshBody.build(D, S.m, S.sex) : buildBody(S.m);
+    dirtyBody = false; $('chkH').textContent = 'Messkontrolle am Modell';
+    $('modelInfo').textContent = mesh ? 'Körper aus dem freien MakeHuman-Modell, an deine Maße angepasst.' : (S.model === 'mesh' ? 'Realistisches Modell wird geladen …' : 'Vereinfachte Schneiderpuppe, trifft die Umfänge exakt.');
+    if (window.THREE) buildBodyMesh();
+  }
   const tpl = TEMPLATES[S.tpl];
   R = solve(body, tpl, S.set, S.over[S.tpl]);
   G = groupPieces(R.pieces);
@@ -175,9 +195,7 @@ function compute() {
   if (window.THREE) buildHarness();
 }
 function renderTables() {
-  const L = body.L;
-  const chk = [['Brust', L.yB, S.m.bust], ['Unterbrust', L.yUB, S.m.underbust], ['Taille', 0, S.m.waist], ['Hüfte', L.yH, S.m.hip], ['Hals', L.yN, S.m.neck]];
-  $('check').innerHTML = chk.map(([n, y, t]) => { const c = body.circAt(y); return `<span>${n}</span><span>${fmt(c)} von ${fmt(t)}</span><b>${Math.abs(c - t) < 0.15 ? 'passt' : '±' + fmt(c - t)}</b>`; }).join('');
+  $('check').innerHTML = body.check.map(([n, c, t]) => { const d = c - t; return `<span>${esc(n)}</span><span>${fmt(c)} von ${fmt(t)}</span><b style="${Math.abs(d) >= 1.5 ? 'color:var(--mut)' : ''}">${Math.abs(d) < 0.5 ? 'passt' : (d > 0 ? '+' : '−') + fmt(Math.abs(d))}</b>`; }).join('');
   $('cut').innerHTML = G.length ? G.map((p, i) => `<tr data-k="${p.keys.join(' ')}"><td>${i + 1}</td><td>${esc(p.name)}</td><td class="r">${fmt(p.path)}</td><td class="r">−${fmt(p.minus)}</td><td class="r">+${fmt(p.plus)}</td><td class="r">${p.ease >= 0 ? '+' : '−'}${fmt(Math.abs(p.ease))}</td><td class="r cut">${fmt(p.cut)} cm</td><td class="r">×${p.qty}</td></tr>`).join('') : '<tr><td colspan="8">Keine Riemen in dieser Vorlage.</td></tr>';
   const pcs = R.pieces.length;
   $('tiles').innerHTML = [
@@ -221,7 +239,7 @@ function init3D() {
 }
 function camUpdate() {
   if (!camera) return;
-  const L = body.L, cy = (L.yTop + L.yC - 38) / 2 - 4;
+  const L = body.L, cy = body.mesh ? (L.yTop + L.yC) / 2 + 4 : (L.yTop + L.yC - 38) / 2 - 4;
   camera.position.set(V.dist * Math.sin(V.ry) * Math.cos(V.rx), cy + V.dist * Math.sin(V.rx), V.dist * Math.cos(V.ry) * Math.cos(V.rx));
   camera.lookAt(0, cy, 0); draw();
 }
@@ -239,6 +257,11 @@ const skin = () => new THREE.MeshStandardMaterial({ color: 0x9a9aa3, roughness: 
 function buildBodyMesh() {
   if (!bodyGrp) return; clear(bodyGrp); bodyMeshes = [];
   const L = body.L, m = skin();
+  if (body.mesh) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(body.mesh.pos, 3)); g.setIndex(new THREE.BufferAttribute(body.mesh.tri, 1)); g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, m); bodyGrp.add(mesh); bodyMeshes.push(mesh); camUpdate(); return;
+  }
   const torso = gridMesh((u, v) => { const th = u * 2 * Math.PI, y = lerp(L.yBot, body.yTop, v); return surfPoint(body, 'T', th, y); }, 96, 140, m);
   const capB = gridMesh((u, v) => { const th = u * 2 * Math.PI, p = surfPoint(body, 'T', th, L.yBot); return [p[0] * v, L.yBot - (1 - v) * 1.5, p[2] * v]; }, 96, 6, m);
   const capT = gridMesh((u, v) => { const th = -u * 2 * Math.PI, p = surfPoint(body, 'T', th, body.yTop); return [p[0] * v, body.yTop + (1 - v) * 1, p[2] * v]; }, 96, 6, m);
@@ -252,8 +275,8 @@ function buildBodyMesh() {
   camUpdate();
 }
 function normalAt(p) {
-  if (p[1] < body.L.yBot + 0.5) { const s = p[0] >= 0 ? 'L' : 'R', t = body.thighs[s === 'L' ? 1 : 0]; return surfNormal(body, s, Math.atan2(p[0] - t.cx, p[2] - t.cz), p[1]); }
-  return surfNormal(body, 'T', Math.atan2(p[0], p[2]), p[1]);
+  const s = p[1] < body.surfs.T.ymin + 0.3 ? (p[0] >= 0 ? 'L' : 'R') : 'T', c = body.surfs[s].c(clamp(p[1], body.surfs[s].ymin, body.surfs[s].ymax));
+  return surfNormal(body, s, Math.atan2(p[0] - c[0], p[2] - c[1]), clamp(p[1], body.surfs[s].ymin, body.surfs[s].ymax));
 }
 function ribbon(pts, w) {
   const pos = [], idx = [], n = pts.length;
@@ -315,13 +338,15 @@ function moveNode(id, p, shift) {
     const lp = tpl.loops.find((l) => l.id === def.loop);
     if (shift) { const dy = (O[lp.id] && O[lp.id].dy || 0) + (p[1] - cur.y); set(lp.id, { dy }); const mi = mirrorId(lp.id); if (mi && !S.nosym && tpl.loops.find((l) => l.id === mi)) set(mi, { dy }); }
     else {
-      const c = lp.s === 'T' ? [0, 0] : [body.thighs[lp.s === 'L' ? 1 : 0].cx, body.thighs[lp.s === 'L' ? 1 : 0].cz];
+      const c = body.surfs[lp.s].c(cur.y);
       const th = Math.atan2(p[0] - c[0], p[2] - c[1]) / DEG; set(id, { th });
       const mi = mirrorId(id); if (mi && !S.nosym && tpl.nodes.find((n) => n.id === mi)) set(mi, { th: -th });
     }
   } else {
-    if (p[1] < body.L.yBot) return;
-    const th = Math.atan2(p[0], p[2]) / DEG, dy = (O[id] && O[id].dy || 0) + (p[1] - cur.y);
+    const T = body.surfs.T; if (p[1] < T.ymin || p[1] > T.ymax) return;
+    const cc = T.c(p[1]), th = Math.atan2(p[0] - cc[0], p[2] - cc[1]) / DEG;
+    if (Math.abs(p[0] - cc[0]) > T.r(Math.PI / 2, p[1]) * 1.2) return; // Arm getroffen
+    const dy = (O[id] && O[id].dy || 0) + (p[1] - cur.y);
     set(id, { th, dy });
     const mi = mirrorId(id); if (mi && !S.nosym && tpl.nodes.find((n) => n.id === mi)) set(mi, { th: -th, dy });
     else if (!mi && !S.nosym) set(id, { th: 0, dy }); // Mittelringe bleiben in der Mitte
@@ -330,6 +355,9 @@ function moveNode(id, p, shift) {
 }
 compute();
 if (window.THREE) init3D(); else { $('loading').textContent = '3D-Bibliothek konnte nicht geladen werden. Die Berechnung funktioniert trotzdem.'; }
+// Realistisches Körpermodell nachladen (MakeHuman, CC0)
+fetch('data/body.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { D = MeshBody.load(j); if (S.model === 'mesh') schedule(true, true); })
+  .catch(() => { $('modelInfo').textContent = 'Realistisches Modell konnte nicht geladen werden, die Schneiderpuppe wird verwendet.'; });
 }
 </script>
 </body>

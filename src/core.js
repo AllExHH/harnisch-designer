@@ -156,15 +156,20 @@ function buildBody(mIn) {
   const aC = fa(yC);
   const tx = Math.max(rt * 0.85, aC - rt * 0.95);
   const thighs = [-1, 1].map((sgn) => ({ cx: sgn * tx, cz: 0.5, top: yC + 5, bot: yC - 38, r: (y) => rt * lerp(1, 0.78, clamp((yC - 3 - y) / 35, 0, 1)) }));
-  Object.assign(body, { rT, ring, circAt, bust, thighs, rt, fa, yTop: yN + 9 });
+  Object.assign(body, { kind: 'puppe', rT, ring, circAt, bust, thighs, rt, fa, yTop: yN + 9 });
+  body.surfs = {
+    T: { ymin: yBot, ymax: yN + 9, c: () => [0, 0], r: rT, bottom: true },
+    L: { ymin: thighs[1].bot, ymax: thighs[1].top, c: () => [thighs[1].cx, thighs[1].cz], r: (th, y) => thighs[1].r(y) },
+    R: { ymin: thighs[0].bot, ymax: thighs[0].top, c: () => [thighs[0].cx, thighs[0].cz], r: (th, y) => thighs[0].r(y) },
+  };
+  body.check = [['Brust', circAt(yB), m.bust], ['Unterbrust', circAt(yUB), m.underbust], ['Taille', circAt(0), m.waist], ['Hüfte', circAt(yH), m.hip], ['Hals', circAt(yN), m.neck]];
   return body;
 }
 
-// Oberflächenpunkt
+// Oberflächenpunkt auf einer Fläche (T = Torso, L/R = Oberschenkel): Höhenkarte r(θ, y) um eine Mittelachse c(y)
 function surfPoint(body, s, th, y, off = 0) {
-  if (s === 'T') { const r = body.rT(th, y) + off; return [r * Math.sin(th), y, r * Math.cos(th)]; }
-  const t = body.thighs[s === 'L' ? 1 : 0]; const r = t.r(y) + off;
-  return [t.cx + r * Math.sin(th), y, t.cz + r * Math.cos(th)];
+  const S = body.surfs[s], c = S.c(y), r = S.r(th, y) + off;
+  return [c[0] + r * Math.sin(th), y, c[1] + r * Math.cos(th)];
 }
 function surfNormal(body, s, th, y) {
   const e = 0.02, h = 0.3;
@@ -172,20 +177,16 @@ function surfNormal(body, s, th, y) {
   const q0 = surfPoint(body, s, th, y - h), q1 = surfPoint(body, s, th, y + h);
   return v3.norm(v3.cross(v3.sub(p1, p0), v3.sub(q1, q0)));
 }
-// Punkt aus dem Körper nach außen schieben (Vereinigung Torso + Beine)
+// Punkt aus dem Körper nach außen schieben (Vereinigung aller Flächen)
 function pushOut(body, p, off) {
   let best = null, bd = Infinity;
-  const L = body.L;
-  if (p[1] >= L.yBot && p[1] <= body.yTop) {
-    const th = Math.atan2(p[0], p[2]), r = Math.hypot(p[0], p[2]), R = body.rT(th, p[1]) + off;
-    if (r < R) { const d = R - r; if (d < bd) { bd = d; best = [R * Math.sin(th), p[1], R * Math.cos(th)]; } }
-    // Boden des Torsos
-    if (p[1] < L.yBot + 1.5 && r < R) { const d = p[1] - (L.yBot - off); if (d < bd && d >= 0) { bd = d; best = [p[0], L.yBot - off, p[2]]; } }
-  }
-  for (const t of body.thighs) {
-    if (p[1] > t.top || p[1] < t.bot) continue;
-    const dx = p[0] - t.cx, dz = p[2] - t.cz, r = Math.hypot(dx, dz), R = t.r(p[1]) + off;
-    if (r < R) { const d = R - r, th = Math.atan2(dx, dz); if (d < bd) { bd = d; best = [t.cx + R * Math.sin(th), p[1], t.cz + R * Math.cos(th)]; } }
+  for (const S of Object.values(body.surfs)) {
+    if (p[1] < S.ymin || p[1] > S.ymax) continue;
+    const c = S.c(p[1]), dx = p[0] - c[0], dz = p[2] - c[1];
+    const th = Math.atan2(dx, dz), r = Math.hypot(dx, dz), R = S.r(th, p[1]) + off;
+    if (r >= R) continue;
+    if (R - r < bd) { bd = R - r; best = [c[0] + R * Math.sin(th), p[1], c[1] + R * Math.cos(th)]; }
+    if (S.bottom && p[1] < S.ymin + 1.5) { const d = p[1] - (S.ymin - off); if (d >= 0 && d < bd) { bd = d; best = [p[0], S.ymin - off, p[2]]; } }
   }
   return best;
 }
@@ -196,11 +197,9 @@ function project(body, p, off) {
 
 // Ebene Schlaufe (Gürtel, Halsband, Beinschlaufe): Maßband-Hülle auf Höhe y
 function loopHull(body, s, y, off) {
-  let pts;
-  if (s === 'T') pts = body.ring(y, off, 360);
-  else { const t = body.thighs[s === 'L' ? 1 : 0], r = t.r(y) + off; pts = []; for (let i = 0; i < 180; i++) { const th = i / 180 * 2 * Math.PI; pts.push([t.cx + r * Math.sin(th), t.cz + r * Math.cos(th)]); } }
+  const S = body.surfs[s], c = S.c(y), pts = [];
+  for (let i = 0; i < 360; i++) { const th = i / 360 * 2 * Math.PI, r = S.r(th, y) + off; pts.push([c[0] + r * Math.sin(th), c[1] + r * Math.cos(th)]); }
   const h = hull(pts);
-  const c = s === 'T' ? [0, 0] : (() => { const t = body.thighs[s === 'L' ? 1 : 0]; return [t.cx, t.cz]; })();
   // nach Winkel sortiert, kumulierte Länge
   const items = h.map((q) => ({ q, th: (Math.atan2(q[0] - c[0], q[1] - c[1]) + 2 * Math.PI) % (2 * Math.PI) })).sort((a, b) => a.th - b.th);
   const cum = [0];
@@ -209,12 +208,12 @@ function loopHull(body, s, y, off) {
   const at = (th) => { // Bogenlänge ab θ=0 bis th und Punkt
     th = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     const n = items.length;
-    let i = items.findIndex((it) => it.th > th); if (i < 0) i = n; // Segment items[i-1] -> items[i]
+    let i = items.findIndex((it) => it.th > th); if (i < 0) i = n;
     const A = items[(i - 1 + n) % n], B = items[i % n];
     let a0 = A.th, a1 = B.th; if (i === 0) a0 -= 2 * Math.PI; if (i === n) a1 += 2 * Math.PI;
     const f = a1 > a0 ? clamp((th - a0) / (a1 - a0), 0, 1) : 0;
-    const base = i === 0 ? cum[n] - (cum[n] - cum[n - 1]) : cum[i - 1];
-    const len = (i === 0 ? base - cum[n] : base) + f * Math.hypot(A.q[0] - B.q[0], A.q[1] - B.q[1]);
+    const base = i === 0 ? cum[n - 1] - cum[n] : cum[i - 1];
+    const len = base + f * Math.hypot(A.q[0] - B.q[0], A.q[1] - B.q[1]);
     return { len: (len + total) % total, p: [lerp(A.q[0], B.q[0], f), y, lerp(A.q[1], B.q[1], f)] };
   };
   return { total, at, items };
@@ -324,12 +323,12 @@ const DEFAULT_SET = { width: 20, thick: 3, ringD: 25, wire: 4, fold: 3, buckleLe
 
 function levelY(body, ref, dy) {
   const L = body.L;
-  const y = ref === 'ySh' ? L.yS + (L.yN - L.yS) * 0.72 : L[ref];
+  const y = ref === 'ySh' ? (L.ySh != null ? L.ySh : L.yS + (L.yN - L.yS) * 0.72) : L[ref];
   return y + (dy || 0);
 }
 function thetaForX(body, x, y) { // vorderer Winkel mit Oberflächen-x = x
-  let th = 0;
-  for (let i = 0; i < 30; i++) { const r = body.rT(th, y); th = Math.asin(clamp(x / r, -0.99, 0.99)); }
+  const S = body.surfs.T; let th = 0;
+  for (let i = 0; i < 30; i++) { const r = S.r(th, y), c = S.c(y); th = Math.asin(clamp((x - c[0]) / r, -0.99, 0.99)); }
   return th;
 }
 
@@ -413,4 +412,4 @@ function groupPieces(pieces) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { buildBody, solve, TEMPLATES, PRESETS, MEASURES, DEFAULT_SET, groupPieces, surfPoint, surfNormal };
+if (typeof module !== 'undefined') module.exports = { hull, perim, clamp, lerp, buildBody, solve, TEMPLATES, PRESETS, MEASURES, DEFAULT_SET, groupPieces, surfPoint, surfNormal };

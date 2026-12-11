@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Harnisch-Designer</title>
-<meta name="claude:search" content="Ein Werkzeug zum Entwerfen von Lederharnischen: Körpermaße wie beim Schneider eingeben, eine Vorlage wählen, Ringe am 3D-Körper verschieben. Die Riemen laufen straff über den Körper, ihre Längen werden mit Zugaben für Ringe und Schnallen berechnet, dazu Zuschnittliste, Beschlagliste und Lederbedarf. Dunkle, kompakte Oberfläche mit 3D-Puppe in der Mitte.">
+<meta name="claude:search" content="Ein Werkzeug zum Entwerfen von Lederharnischen: Körpermaße wie beim Schneider eingeben, ein realistischer 3D-Körper passt sich an, eine Vorlage wählen und Ringe am Körper verschieben. Die Riemen laufen straff über den Körper, ihre Längen werden mit Zugaben für Ringe und Schnallen berechnet, dazu Zuschnittliste, Beschlagliste und Lederbedarf. Dunkle, kompakte Oberfläche mit 3D-Puppe in der Mitte.">
 <style>
 /* VOICE: ruhige Werkstatt am Abend, präzise wie ein Schnittmuster
    IDEA: die Schneiderpuppe auf dem Arbeitstisch, daneben der Zuschnittzettel
@@ -73,12 +73,14 @@ textarea{width:100%;min-height:90px;font:12px ui-monospace,monospace;background:
   <div><h1>Harnisch-Designer</h1><div class="sub">Maße eingeben, Vorlage wählen, Ringe am Körper verschieben. Alle Längen in cm.</div></div>
   <div>
     <h2>Körper</h2>
-    <div class="seg" id="presets"><button data-p="frau">Grundkörper Frau</button><button data-p="mann">Grundkörper Mann</button></div>
+    <div class="seg" id="presets"><button data-p="frau">Frau</button><button data-p="mann">Mann</button></div>
+    <div class="seg" id="models" style="margin-top:8px"><button data-mo="mesh">Realistisch</button><button data-mo="puppe">Schneiderpuppe</button></div>
+    <div class="sub" id="modelInfo"></div>
   </div>
   <div><h2>Schneidermaße</h2><div id="meas"></div>
     <details><summary>Weitere Maße</summary><div id="meas2"></div></details>
   </div>
-  <div><h2>Messkontrolle am Modell</h2><div class="chk" id="check"></div></div>
+  <div><h2 id="chkH">Messkontrolle am Modell</h2><div class="chk" id="check"></div></div>
   <div><h2>Material und Zugaben</h2><div id="mat"></div></div>
   <div><h2>Projekt</h2>
     <div class="seg"><button id="cpProj">Projekt kopieren</button><label class="btn" for="ldFile">Projektdatei laden</label><input id="ldFile" type="file" accept=".json,application/json" hidden></div>
@@ -262,15 +264,20 @@ function buildBody(mIn) {
   const aC = fa(yC);
   const tx = Math.max(rt * 0.85, aC - rt * 0.95);
   const thighs = [-1, 1].map((sgn) => ({ cx: sgn * tx, cz: 0.5, top: yC + 5, bot: yC - 38, r: (y) => rt * lerp(1, 0.78, clamp((yC - 3 - y) / 35, 0, 1)) }));
-  Object.assign(body, { rT, ring, circAt, bust, thighs, rt, fa, yTop: yN + 9 });
+  Object.assign(body, { kind: 'puppe', rT, ring, circAt, bust, thighs, rt, fa, yTop: yN + 9 });
+  body.surfs = {
+    T: { ymin: yBot, ymax: yN + 9, c: () => [0, 0], r: rT, bottom: true },
+    L: { ymin: thighs[1].bot, ymax: thighs[1].top, c: () => [thighs[1].cx, thighs[1].cz], r: (th, y) => thighs[1].r(y) },
+    R: { ymin: thighs[0].bot, ymax: thighs[0].top, c: () => [thighs[0].cx, thighs[0].cz], r: (th, y) => thighs[0].r(y) },
+  };
+  body.check = [['Brust', circAt(yB), m.bust], ['Unterbrust', circAt(yUB), m.underbust], ['Taille', circAt(0), m.waist], ['Hüfte', circAt(yH), m.hip], ['Hals', circAt(yN), m.neck]];
   return body;
 }
 
-// Oberflächenpunkt
+// Oberflächenpunkt auf einer Fläche (T = Torso, L/R = Oberschenkel): Höhenkarte r(θ, y) um eine Mittelachse c(y)
 function surfPoint(body, s, th, y, off = 0) {
-  if (s === 'T') { const r = body.rT(th, y) + off; return [r * Math.sin(th), y, r * Math.cos(th)]; }
-  const t = body.thighs[s === 'L' ? 1 : 0]; const r = t.r(y) + off;
-  return [t.cx + r * Math.sin(th), y, t.cz + r * Math.cos(th)];
+  const S = body.surfs[s], c = S.c(y), r = S.r(th, y) + off;
+  return [c[0] + r * Math.sin(th), y, c[1] + r * Math.cos(th)];
 }
 function surfNormal(body, s, th, y) {
   const e = 0.02, h = 0.3;
@@ -278,20 +285,16 @@ function surfNormal(body, s, th, y) {
   const q0 = surfPoint(body, s, th, y - h), q1 = surfPoint(body, s, th, y + h);
   return v3.norm(v3.cross(v3.sub(p1, p0), v3.sub(q1, q0)));
 }
-// Punkt aus dem Körper nach außen schieben (Vereinigung Torso + Beine)
+// Punkt aus dem Körper nach außen schieben (Vereinigung aller Flächen)
 function pushOut(body, p, off) {
   let best = null, bd = Infinity;
-  const L = body.L;
-  if (p[1] >= L.yBot && p[1] <= body.yTop) {
-    const th = Math.atan2(p[0], p[2]), r = Math.hypot(p[0], p[2]), R = body.rT(th, p[1]) + off;
-    if (r < R) { const d = R - r; if (d < bd) { bd = d; best = [R * Math.sin(th), p[1], R * Math.cos(th)]; } }
-    // Boden des Torsos
-    if (p[1] < L.yBot + 1.5 && r < R) { const d = p[1] - (L.yBot - off); if (d < bd && d >= 0) { bd = d; best = [p[0], L.yBot - off, p[2]]; } }
-  }
-  for (const t of body.thighs) {
-    if (p[1] > t.top || p[1] < t.bot) continue;
-    const dx = p[0] - t.cx, dz = p[2] - t.cz, r = Math.hypot(dx, dz), R = t.r(p[1]) + off;
-    if (r < R) { const d = R - r, th = Math.atan2(dx, dz); if (d < bd) { bd = d; best = [t.cx + R * Math.sin(th), p[1], t.cz + R * Math.cos(th)]; } }
+  for (const S of Object.values(body.surfs)) {
+    if (p[1] < S.ymin || p[1] > S.ymax) continue;
+    const c = S.c(p[1]), dx = p[0] - c[0], dz = p[2] - c[1];
+    const th = Math.atan2(dx, dz), r = Math.hypot(dx, dz), R = S.r(th, p[1]) + off;
+    if (r >= R) continue;
+    if (R - r < bd) { bd = R - r; best = [c[0] + R * Math.sin(th), p[1], c[1] + R * Math.cos(th)]; }
+    if (S.bottom && p[1] < S.ymin + 1.5) { const d = p[1] - (S.ymin - off); if (d >= 0 && d < bd) { bd = d; best = [p[0], S.ymin - off, p[2]]; } }
   }
   return best;
 }
@@ -302,11 +305,9 @@ function project(body, p, off) {
 
 // Ebene Schlaufe (Gürtel, Halsband, Beinschlaufe): Maßband-Hülle auf Höhe y
 function loopHull(body, s, y, off) {
-  let pts;
-  if (s === 'T') pts = body.ring(y, off, 360);
-  else { const t = body.thighs[s === 'L' ? 1 : 0], r = t.r(y) + off; pts = []; for (let i = 0; i < 180; i++) { const th = i / 180 * 2 * Math.PI; pts.push([t.cx + r * Math.sin(th), t.cz + r * Math.cos(th)]); } }
+  const S = body.surfs[s], c = S.c(y), pts = [];
+  for (let i = 0; i < 360; i++) { const th = i / 360 * 2 * Math.PI, r = S.r(th, y) + off; pts.push([c[0] + r * Math.sin(th), c[1] + r * Math.cos(th)]); }
   const h = hull(pts);
-  const c = s === 'T' ? [0, 0] : (() => { const t = body.thighs[s === 'L' ? 1 : 0]; return [t.cx, t.cz]; })();
   // nach Winkel sortiert, kumulierte Länge
   const items = h.map((q) => ({ q, th: (Math.atan2(q[0] - c[0], q[1] - c[1]) + 2 * Math.PI) % (2 * Math.PI) })).sort((a, b) => a.th - b.th);
   const cum = [0];
@@ -315,12 +316,12 @@ function loopHull(body, s, y, off) {
   const at = (th) => { // Bogenlänge ab θ=0 bis th und Punkt
     th = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     const n = items.length;
-    let i = items.findIndex((it) => it.th > th); if (i < 0) i = n; // Segment items[i-1] -> items[i]
+    let i = items.findIndex((it) => it.th > th); if (i < 0) i = n;
     const A = items[(i - 1 + n) % n], B = items[i % n];
     let a0 = A.th, a1 = B.th; if (i === 0) a0 -= 2 * Math.PI; if (i === n) a1 += 2 * Math.PI;
     const f = a1 > a0 ? clamp((th - a0) / (a1 - a0), 0, 1) : 0;
-    const base = i === 0 ? cum[n] - (cum[n] - cum[n - 1]) : cum[i - 1];
-    const len = (i === 0 ? base - cum[n] : base) + f * Math.hypot(A.q[0] - B.q[0], A.q[1] - B.q[1]);
+    const base = i === 0 ? cum[n - 1] - cum[n] : cum[i - 1];
+    const len = base + f * Math.hypot(A.q[0] - B.q[0], A.q[1] - B.q[1]);
     return { len: (len + total) % total, p: [lerp(A.q[0], B.q[0], f), y, lerp(A.q[1], B.q[1], f)] };
   };
   return { total, at, items };
@@ -430,12 +431,12 @@ const DEFAULT_SET = { width: 20, thick: 3, ringD: 25, wire: 4, fold: 3, buckleLe
 
 function levelY(body, ref, dy) {
   const L = body.L;
-  const y = ref === 'ySh' ? L.yS + (L.yN - L.yS) * 0.72 : L[ref];
+  const y = ref === 'ySh' ? (L.ySh != null ? L.ySh : L.yS + (L.yN - L.yS) * 0.72) : L[ref];
   return y + (dy || 0);
 }
 function thetaForX(body, x, y) { // vorderer Winkel mit Oberflächen-x = x
-  let th = 0;
-  for (let i = 0; i < 30; i++) { const r = body.rT(th, y); th = Math.asin(clamp(x / r, -0.99, 0.99)); }
+  const S = body.surfs.T; let th = 0;
+  for (let i = 0; i < 30; i++) { const r = S.r(th, y), c = S.c(y); th = Math.asin(clamp((x - c[0]) / r, -0.99, 0.99)); }
   return th;
 }
 
@@ -519,7 +520,291 @@ function groupPieces(pieces) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { buildBody, solve, TEMPLATES, PRESETS, MEASURES, DEFAULT_SET, groupPieces, surfPoint, surfNormal };
+if (typeof module !== 'undefined') module.exports = { hull, perim, clamp, lerp, buildBody, solve, TEMPLATES, PRESETS, MEASURES, DEFAULT_SET, groupPieces, surfPoint, surfNormal };
+</script>
+<script>// SPDX-License-Identifier: GPL-3.0-or-later
+// Realistischer Körper: MakeHuman-Grundmesh (CC0) + Formziele, die wie BodySlide-Slider
+// so eingestellt werden, dass das Modell die eingegebenen Schneidermaße trifft.
+// Benötigt core.js (hull, perim, clamp, lerp).
+
+const MeshBody = (() => {
+  const unb64 = (s, T) => { const bin = typeof atob === 'function' ? atob(s) : Buffer.from(s, 'base64').toString('binary'); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
+
+  // Formziele, die der Löser verstellen darf (Gewicht -1 … +1) und welches Maß sie vor allem treiben
+  const VARS = ['neck', 'shoulder', 'bust', 'underbust', 'waist', 'hip', 'thigh', 'backLen', 'hipDepth', 'bpDist', 'bpHeight', 'cup'];
+  const FIT = [ // Maß, Gewichtung im Ausgleich
+    ['neck', 1], ['shoulder', 1], ['bust', 1.5], ['underbust', 1.5], ['waist', 1.5], ['hip', 1.5], ['thigh', 1],
+    ['backLen', 1], ['frontLen', 0.6], ['bpDist', 0.8], ['bpHeight', 0.8], ['hipDepth', 0.8],
+  ];
+
+  function load(data) {
+    const n = data.nVerts;
+    const base = unb64(data.pos, Float32Array);
+    const tri = unb64(data.tri, Uint16Array);
+    const sp = (t) => ({ i: unb64(t.i, Uint16Array), d: unb64(t.d, Int16Array) });
+    const T = {};
+    for (const [k, t] of Object.entries(data.targets)) T[k] = t.i ? sp(t) : { decr: sp(t.decr), incr: sp(t.incr) };
+    const bodyIdx = Uint32Array.from(new Set(tri));
+    return { n, base, tri, T, joints: data.joints, lm: data.landmarks, bodyIdx };
+  }
+
+  // --- Mesh verformen ---
+  function morph(D, w) {
+    const P = Float32Array.from(D.base);
+    const add = (t, s) => { if (!s) return; const { i, d } = t; for (let k = 0; k < i.length; k++) { const o = i[k] * 3; P[o] += s * d[k * 3] / 100; P[o + 1] += s * d[k * 3 + 1] / 100; P[o + 2] += s * d[k * 3 + 2] / 100; } };
+    add(D.T.female, w.female || 0); add(D.T.male, w.male || 0);
+    for (const k of VARS) {
+      const v = w[k] || 0; if (!v) continue;
+      if (k === 'cup') add(v > 0 ? D.T.cupMax : D.T.cupMin, Math.abs(v));
+      else add(v > 0 ? D.T[k].incr : D.T[k].decr, Math.abs(v));
+    }
+    return P;
+  }
+  const pt = (P, i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+  const joint = (D, P, name) => { const ids = D.joints[name]; const s = [0, 0, 0]; for (const i of ids) for (let c = 0; c < 3; c++) s[c] += P[i * 3 + c] / ids.length; return s; };
+
+  // --- Schnitt mit einer Ebene: geschlossene Konturen als 2D-Polygone ---
+  // plane: {n:[..], d, u:[..], v:[..]}  (Punkt p liegt auf der Ebene, wenn n·p = d; u,v = 2D-Achsen)
+  function slice(D, P, plane, ylo, yhi) {
+    const { n: N, d } = plane, tri = D.tri;
+    const segs = [];
+    const s = (i) => N[0] * P[i * 3] + N[1] * P[i * 3 + 1] + N[2] * P[i * 3 + 2] - d;
+    for (let t = 0; t < tri.length; t += 3) {
+      const a = tri[t], b = tri[t + 1], c = tri[t + 2];
+      if (ylo != null) { const y0 = P[a * 3 + 1], y1 = P[b * 3 + 1], y2 = P[c * 3 + 1]; if (Math.max(y0, y1, y2) < ylo || Math.min(y0, y1, y2) > yhi) continue; }
+      const sa = s(a), sb = s(b), sc = s(c);
+      const cut = [];
+      const ed = (i, j, si, sj) => { if ((si < 0) !== (sj < 0)) { const f = si / (si - sj); cut.push({ k: i < j ? i * 65536 + j : j * 65536 + i, p: [P[i * 3] + f * (P[j * 3] - P[i * 3]), P[i * 3 + 1] + f * (P[j * 3 + 1] - P[i * 3 + 1]), P[i * 3 + 2] + f * (P[j * 3 + 2] - P[i * 3 + 2])] }); } };
+      ed(a, b, sa, sb); ed(b, c, sb, sc); ed(c, a, sc, sa);
+      if (cut.length === 2) segs.push(cut);
+    }
+    // zu Konturen verketten
+    const adj = new Map();
+    const pts = new Map();
+    for (const [A, B] of segs) {
+      pts.set(A.k, A.p); pts.set(B.k, B.p);
+      (adj.get(A.k) || adj.set(A.k, []).get(A.k)).push(B.k);
+      (adj.get(B.k) || adj.set(B.k, []).get(B.k)).push(A.k);
+    }
+    const seen = new Set(), loops = [];
+    const U = plane.u, V = plane.v;
+    for (const k0 of adj.keys()) {
+      if (seen.has(k0)) continue;
+      const loop = []; let prev = null, cur = k0;
+      while (cur != null && !seen.has(cur)) {
+        seen.add(cur); const p = pts.get(cur);
+        loop.push([U[0] * p[0] + U[1] * p[1] + U[2] * p[2], V[0] * p[0] + V[1] * p[1] + V[2] * p[2]]);
+        const nx = adj.get(cur).find((q) => q !== prev && !seen.has(q)); prev = cur; cur = nx;
+      }
+      if (loop.length > 5) loops.push(loop);
+    }
+    return loops;
+  }
+  const hplane = (y) => ({ n: [0, 1, 0], d: y, u: [1, 0, 0], v: [0, 0, 1] });
+  const inside = (poly, x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const loopAround = (loops, x, z) => loops.find((l) => inside(l, x, z)) || null;
+  const hullLen = (l) => (l ? perim(hull(l)) : 0);
+
+  // Mittelprofil (vorne/hinten) aus Punkten nahe x = 0
+  function midProfile(D, P, y0, y1, front, zc) {
+    const bins = new Map();
+    for (const i of D.bodyIdx) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+      if (Math.abs(x) > 0.8 || y < y0 || y > y1 || (front ? z < zc : z > zc)) continue;
+      const b = Math.round(y * 2), v = front ? z : -z;
+      if (!bins.has(b) || v > bins.get(b)[1]) bins.set(b, [y, v]);
+    }
+    const p = [...bins.values()].sort((a, b) => a[0] - b[0]);
+    if (p.length < 2) return 0;
+    if (typeof DEBUG_PROFILE !== 'undefined') console.log(front ? 'front' : 'back', p.map((q) => q[0].toFixed(0) + ':' + q[1].toFixed(1)).join(' '));
+    // obere konvexe Hülle (Maßband überbrückt Mulden)
+    const h = [];
+    for (const q of p) { while (h.length >= 2) { const a = h[h.length - 2], b = h[h.length - 1]; if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) >= 0) h.pop(); else break; } h.push(q); }
+    let s = 0; for (let k = 1; k < h.length; k++) s += Math.hypot(h[k][0] - h[k - 1][0], h[k][1] - h[k - 1][1]);
+    return s;
+  }
+
+  // Alle Maße am (skalierten) Mesh
+  function measure(D, P) {
+    const lm = D.lm, L = {};
+    let ymin = Infinity, ymax = -Infinity;
+    for (const i of D.bodyIdx) { const y = P[i * 3 + 1]; if (y < ymin) ymin = y; if (y > ymax) ymax = y; }
+    const nipL = pt(P, lm.nippleL), nipR = pt(P, lm.nippleR), fold = pt(P, lm.foldL), jug = pt(P, lm.jugular), c7 = pt(P, lm.c7), crotch = pt(P, lm.crotch);
+    const aL = pt(P, lm.acromionL), aR = pt(P, lm.acromionR);
+    const pelvis = joint(D, P, 'pelvis'), legL = joint(D, P, 'l-upper-leg');
+    const zc = (nipL[2] + c7[2]) / 2 - 2;
+    const circ = (y) => hullLen(loopAround(slice(D, P, hplane(y), y - 1, y + 1), 0, zc));
+    const M = { height: ymax - ymin };
+    L.yB = (nipL[1] + nipR[1]) / 2; M.bust = circ(L.yB);
+    L.yUB = fold[1]; M.underbust = circ(L.yUB);
+    // Taille: schmalste Stelle zwischen Brustfalte und Becken
+    let best = [Infinity, 0];
+    for (let y = pelvis[1] + 2; y <= L.yUB - 3; y += 1) { const c = circ(y); if (c > 0 && c < best[0]) best = [c, y]; }
+    for (let y = best[1] - 0.8; y <= best[1] + 0.8; y += 0.4) { const c = circ(y); if (c > 0 && c < best[0]) best = [c, y]; }
+    M.waist = best[0]; L.yW = best[1];
+    // Hüfte: stärkste Stelle zwischen Schritt und Taille
+    best = [0, 0];
+    for (let y = crotch[1] + 1.5; y <= L.yW - 6; y += 1) { const c = circ(y); if (c > best[0]) best = [c, y]; }
+    M.hip = best[0]; L.yH = best[1];
+    // Hals: schräge Ebene durch Halsgrube und 7. Halswirbel
+    const tilt = clamp(Math.atan2(c7[1] - jug[1], jug[2] - c7[2]), 0, 35 * Math.PI / 180);
+    const dv = [0, Math.sin(tilt), -Math.cos(tilt)], dl = 1;
+    const vax = [0, dv[1] / dl, dv[2] / dl], nrm = [0, vax[2], -vax[1]];
+    M.neck = Infinity;
+    for (let up = 1; up <= 5; up += 1) {
+      const j2 = [0, jug[1] + up, jug[2]];
+      const nplane = { n: nrm, d: nrm[1] * j2[1] + nrm[2] * j2[2], u: [1, 0, 0], v: vax };
+      const mid = [0, (j2[1] + c7[1] + up) / 2, (j2[2] + c7[2]) / 2];
+      const c = hullLen(loopAround(slice(D, P, nplane, j2[1] - 4, c7[1] + up + 4), 0, vax[1] * mid[1] + vax[2] * mid[2]));
+      if (c > 0 && c < M.neck) M.neck = c;
+    }
+    if (!isFinite(M.neck)) M.neck = 0;
+    // Oberschenkel direkt unter dem Schritt
+    const yT = crotch[1] - 2.5;
+    M.thigh = hullLen(loopAround(slice(D, P, hplane(yT), yT - 1, yT + 1), legL[0] * 0.6 + 0.4 * (legL[0] > 0 ? 8 : -8), legL[2]));
+    // Schulterbreite über den Rücken: Maßband-Hülle auf Schulterhöhe, hinterer Bogen zwischen den Schulterpunkten
+    {
+      const ys = (aL[1] + aR[1]) / 2;
+      const loop = loopAround(slice(D, P, hplane(ys - 0.3), ys - 1.5, ys + 1), 0, zc);
+      if (loop) {
+        const h = hull(loop.concat([[aL[0], aL[2]], [aR[0], aR[2]]]));
+        const near = (x, z) => { let b = 0, bd = Infinity; h.forEach((q, i) => { const d = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
+        const i0 = near(aL[0], aL[2]), i1 = near(aR[0], aR[2]);
+        const arc = (a, b) => { let s = 0, zs = 0, n = 0; for (let i = a; i !== b; i = (i + 1) % h.length) { const q = h[i], r = h[(i + 1) % h.length]; s += Math.hypot(q[0] - r[0], q[1] - r[1]); zs += q[1]; n++; } return [s, zs / Math.max(1, n)]; };
+        const A = arc(i0, i1), B = arc(i1, i0);
+        M.shoulder = A[1] < B[1] ? A[0] : B[0];
+      } else M.shoulder = Math.hypot(aL[0] - aR[0], aL[2] - aR[2]);
+    }
+    M.backLen = midProfile(D, P, L.yW, c7[1], false, zc);
+    M.frontLen = midProfile(D, P, L.yW, jug[1], true, zc);
+    M.bpDist = Math.hypot(nipL[0] - nipR[0], nipL[2] - nipR[2]);
+    M.bpHeight = jug[1] - L.yB;
+    M.hipDepth = L.yW - L.yH;
+    Object.assign(L, { jug, c7, crotch, aL, aR, nipL, zc, ymin, ymax });
+    return { M, L };
+  }
+
+  function scaled(D, w, height) {
+    let P = morph(D, w);
+    let ymin = Infinity, ymax = -Infinity;
+    for (const i of D.bodyIdx) { const y = P[i * 3 + 1]; if (y < ymin) ymin = y; if (y > ymax) ymax = y; }
+    const s = height / (ymax - ymin);
+    for (let k = 0; k < P.length; k++) P[k] *= s;
+    return P;
+  }
+
+  // Gauß-Newton mit Dämpfung und Grenzen: Formziel-Gewichte so wählen, dass die Maße passen
+  function fit(D, m, sex) {
+    const w = { female: sex === 'mann' ? 0 : 1, male: sex === 'mann' ? 1 : 0 };
+    for (const k of VARS) w[k] = 0;
+    const evalM = (ww) => measure(D, scaled(D, ww, m.height)).M;
+    const resid = (M) => FIT.map(([k, g]) => (m[k] - M[k]) * g);
+    let M = evalM(w);
+    let J = null;
+    for (let it = 0; it < 5; it++) {
+      const r = resid(M);
+      if (!J || it === 3) J = VARS.map((k) => { const w2 = { ...w, [k]: w[k] + (w[k] > 0.5 ? -0.25 : 0.25) }; const M2 = evalM(w2); const h = w2[k] - w[k]; return FIT.map(([q, g]) => (M2[q] - M[q]) / h * g); });
+      // (JᵀJ + λI) Δ = Jᵀ r
+      const nV = VARS.length, A = [], b = [];
+      for (let i = 0; i < nV; i++) { A.push(new Array(nV).fill(0)); b.push(0); for (let k = 0; k < r.length; k++) b[i] += J[i][k] * r[k]; for (let j = 0; j < nV; j++) for (let k = 0; k < r.length; k++) A[i][j] += J[i][k] * J[j][k]; A[i][i] += 2 + A[i][i] * 0.05; }
+      const x = gauss(A, b);
+      let moved = 0;
+      VARS.forEach((k, i) => { const nv = clamp(w[k] + x[i], -1, 1); moved += Math.abs(nv - w[k]); w[k] = nv; });
+      M = evalM(w);
+      if (moved < 0.01) break;
+    }
+    return { w, M };
+  }
+  function gauss(A, b) {
+    const n = b.length; A = A.map((r, i) => [...r, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]];
+      const v = A[c][c] || 1e-9;
+      for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / v; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+    }
+    return A.map((r, i) => r[n] / (r[i] || 1e-9));
+  }
+
+  // Zylindrische Höhenkarte für Riemen: r(θ, y) um eine Mittelachse je Höhe
+  function radialSurf(D, P, y0, y1, pick, NT = 144, step = 0.5) {
+    const rows = [], cs = [], ys = [];
+    let prevC = null;
+    for (let y = y0; y <= y1 + 1e-6; y += step) {
+      const loops = slice(D, P, hplane(y), y - 1, y + 1);
+      const loop = pick(loops, y, prevC);
+      if (!loop) { rows.push(rows[rows.length - 1] || null); cs.push(prevC); ys.push(y); continue; }
+      let zmin = Infinity, zmax = -Infinity, xmin = Infinity, xmax = -Infinity;
+      for (const q of loop) { if (q[1] < zmin) zmin = q[1]; if (q[1] > zmax) zmax = q[1]; if (q[0] < xmin) xmin = q[0]; if (q[0] > xmax) xmax = q[0]; }
+      const c = pick.center ? pick.center(y, loop) : [(xmin + xmax) / 2, (zmin + zmax) / 2];
+      const row = new Float32Array(NT);
+      for (let k = 0; k < NT; k++) {
+        const th = k / NT * 2 * Math.PI, dx = Math.sin(th), dz = Math.cos(th);
+        let best = Infinity;
+        for (let i = 0; i < loop.length; i++) {
+          const a = loop[i], b = loop[(i + 1) % loop.length];
+          const ex = b[0] - a[0], ez = b[1] - a[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
+          const ax = a[0] - c[0], az = a[1] - c[1];
+          const t = (ax * ez - az * ex) / den, u = (ax * dz - az * dx) / den;
+          if (t > 0 && u >= 0 && u <= 1 && t < best) best = t;
+        }
+        row[k] = best < Infinity ? best : (k ? row[k - 1] : 1);
+      }
+      rows.push(row); cs.push(c); ys.push(y); prevC = c;
+    }
+    for (let i = rows.length - 1; i >= 0; i--) if (!rows[i]) { rows[i] = rows[i + 1]; cs[i] = cs[i + 1]; }
+    const idx = (y) => { const f = clamp((y - y0) / step, 0, rows.length - 1.0001); const i = Math.floor(f); return [i, f - i]; };
+    return {
+      ymin: y0, ymax: y1,
+      c: (y) => { const [i, f] = idx(y); const a = cs[i], b = cs[i + 1] || a; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; },
+      r: (th, y) => {
+        const [i, f] = idx(y);
+        let u = (th / (2 * Math.PI)) * NT; u = ((u % NT) + NT) % NT; const k = Math.floor(u), g = u - k, k2 = (k + 1) % NT;
+        const A = rows[i], B = rows[i + 1] || A;
+        return lerp(lerp(A[k], A[k2], g), lerp(B[k], B[k2], g), f);
+      },
+    };
+  }
+
+  // Kompletter Körper für core.js
+  function build(D, m, sex) {
+    const t0 = Date.now();
+    const { w, M } = fit(D, m, sex);
+    const P = scaled(D, w, m.height);
+    const { L: Lm } = measure(D, P);
+    // Taille auf y = 0 legen
+    const dy = -Lm.yW;
+    for (let k = 1; k < P.length; k += 3) P[k] += dy;
+    const { M: M2, L: L2 } = measure(D, P);
+    const legL = joint(D, P, 'l-upper-leg');
+    const yC = L2.crotch[1], yTop = Math.max(L2.jug[1] + 9, L2.c7[1] + 3);
+    const torsoPick = (loops) => loopAround(loops, 0, L2.zc) || loops.sort((a, b) => b.length - a.length)[0];
+    const T = radialSurf(D, P, yC + 0.5, yTop, torsoPick);
+    T.bottom = true;
+    const legPick = (sgn) => (loops) => { const cands = loops.filter((l) => { let sx = 0; for (const q of l) sx += q[0]; return Math.sign(sx) === sgn; }); return cands.sort((a, b) => b.length - a.length)[0] || null; };
+    const thighs = [-1, 1].map((sgn) => radialSurf(D, P, yC - 32, yC - 0.5, legPick(sgn), 96));
+    // Achselhöhe: höchste Höhe unter der Schulter, auf der die Arme getrennt geschnitten werden
+    let yA = L2.yB + 6;
+    for (let y = L2.aL[1] - 2; y > L2.yB; y -= 0.5) { if (slice(D, P, hplane(y), y - 1, y + 1).length >= 3) { yA = y; break; } }
+    // Halsband-Höhe: schmalste horizontale Stelle des Halses über der Halsgrube
+    const rN = m.neck / (2 * Math.PI);
+    const ringLen = (y) => { const c = T.c(y), pts = []; for (let i = 0; i < 96; i++) { const th = i / 96 * 2 * Math.PI, r = T.r(th, y); pts.push([c[0] + r * Math.sin(th), c[1] + r * Math.cos(th)]); } return perim(hull(pts)); };
+    let yN = L2.jug[1], bestN = Infinity;
+    for (let y = L2.jug[1]; y < yTop - 1; y += 0.25) { const c = ringLen(y); if (c < bestN) { bestN = c; yN = y; } }
+    // Schulterdach zwischen Hals und Schulterpunkt (für Träger über die Schulter)
+    const target = (rN + Math.abs(L2.aL[0])) / 2;
+    let ySh = L2.aL[1];
+    for (let y = L2.aL[1] - 3; y < yTop; y += 0.25) { if (T.r(Math.PI / 2, y) <= target) { ySh = y; break; } }
+    const L = { yN: yN - 2, yS: L2.aL[1], ySh, yA, yB: L2.yB, yUB: L2.yUB, yW: 0, yH: L2.yH, yC, yBot: yC + 0.5, yTop };
+    const check = [['Brust', M2.bust, m.bust], ['Unterbrust', M2.underbust, m.underbust], ['Taille', M2.waist, m.waist], ['Hüfte', M2.hip, m.hip], ['Hals', M2.neck, m.neck],
+      ['Oberschenkel', M2.thigh, m.thigh], ['Schulterbreite', M2.shoulder, m.shoulder], ['Rückenlänge', M2.backLen, m.backLen], ['Vordere Länge', M2.frontLen, m.frontLen],
+      ['Brustpunktabstand', M2.bpDist, m.bpDist], ['Halsgrube–Brustpunkt', M2.bpHeight, m.bpHeight], ['Hüfttiefe', M2.hipDepth, m.hipDepth], ['Körpergröße', M2.height, m.height]];
+    return { kind: 'mesh', m, L, surfs: { T, L: thighs[1], R: thighs[0] }, yTop, mesh: { pos: P, tri: D.tri }, weights: w, check, ms: Date.now() - t0, legX: legL[0] };
+  }
+
+  return { load, build, morph, measure, fit, VARS, slice, hplane };
+})();
+if (typeof module !== 'undefined') module.exports = MeshBody;
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -536,7 +821,7 @@ const MAT = [
   ['rivets', 'Nieten je Umschlag', 'Stk.', 0, 4, 1], ['waste', 'Verschnitt', '%', 0, 40, 5],
 ];
 const KEY = 'harnisch-designer-v1';
-let S = { m: { ...PRESETS.frau }, set: { ...DEFAULT_SET }, tpl: 'body', over: {}, finish: 'Silber' };
+let S = { m: { ...PRESETS.frau }, set: { ...DEFAULT_SET }, tpl: 'body', over: {}, finish: 'Silber', sex: 'frau', model: 'mesh' };
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.m) S = { ...S, ...j, m: { ...S.m, ...j.m }, set: { ...S.set, ...j.set } }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); };
@@ -549,6 +834,8 @@ function renderForms() {
   $('meas2').innerHTML = MEASURES.filter((x) => !x[2]).map(([k, l, , h]) => fld('m_' + k, l, h, S.m[k], 'cm', 5, 60, 0.5)).join('');
   $('mat').innerHTML = MAT.map(([k, l, u, a, b, st]) => fld('s_' + k, l + ` (${u})`, '', S.set[k], u, a, b, st)).join('') +
     `<div class="f"><label>Beschläge</label><div class="seg" id="fin">${['Silber', 'Schwarz', 'Gold'].map((f) => `<button data-f="${f}" class="${S.finish === f ? 'on' : ''}" style="min-height:34px;padding:4px 8px">${f}</button>`).join('')}</div></div>`;
+  for (const b of document.querySelectorAll('[data-p]')) b.classList.toggle('on', b.dataset.p === S.sex);
+  for (const b of document.querySelectorAll('[data-mo]')) b.classList.toggle('on', b.dataset.mo === S.model);
   $('tpls').innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="tpl ${S.tpl === k ? 'on' : ''}" data-t="${k}">${esc(t.name)}<span>${esc(t.hint)}</span></button>`).join('');
 }
 renderForms();
@@ -560,7 +847,8 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.p) { S.m = { ...PRESETS[b.dataset.p] }; renderForms(); schedule(true); }
+  if (b.dataset.p) { S.sex = b.dataset.p; S.m = { ...PRESETS[b.dataset.p] }; renderForms(); schedule(true, true); }
+  else if (b.dataset.mo) { S.model = b.dataset.mo; renderForms(); schedule(true, true); }
   else if (b.dataset.t) { S.tpl = b.dataset.t; renderForms(); schedule(false); }
   else if (b.dataset.f) { S.finish = b.dataset.f; renderForms(); schedule(false); }
   else if (b.dataset.v != null) { V.ry = +b.dataset.v * Math.PI / 180; V.rx = 0.08; camUpdate(); }
@@ -580,10 +868,24 @@ $('cpCsv').onclick = () => {
 };
 
 // --- Rechnen ---
-let body = null, R = null, G = [], hover = null, dirtyBody = true, pending = false;
-function schedule(bodyChanged) { if (bodyChanged) dirtyBody = true; if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; compute(); }); }
+let body = null, R = null, G = [], hover = null, dirtyBody = true, pending = false, D = null, bodyTimer = 0;
+// Körper neu rechnen ist beim realistischen Modell teurer (~1 s): beim Tippen kurz warten
+function schedule(bodyChanged, now) {
+  if (bodyChanged) {
+    dirtyBody = true;
+    if (S.model === 'mesh' && D && !now) { clearTimeout(bodyTimer); $('chkH').textContent = 'Messkontrolle: Körper wird angepasst …'; bodyTimer = setTimeout(() => schedule(false), 450); return; }
+  }
+  if (pending) return; pending = true;
+  requestAnimationFrame(() => { pending = false; if (dirtyBody && S.model === 'mesh' && D) { $('chkH').textContent = 'Messkontrolle: Körper wird angepasst …'; setTimeout(compute, 30); } else compute(); });
+}
 function compute() {
-  if (dirtyBody) { body = buildBody(S.m); dirtyBody = false; if (window.THREE) buildBodyMesh(); }
+  if (dirtyBody) {
+    const mesh = S.model === 'mesh' && D;
+    body = mesh ? MeshBody.build(D, S.m, S.sex) : buildBody(S.m);
+    dirtyBody = false; $('chkH').textContent = 'Messkontrolle am Modell';
+    $('modelInfo').textContent = mesh ? 'Körper aus dem freien MakeHuman-Modell, an deine Maße angepasst.' : (S.model === 'mesh' ? 'Realistisches Modell wird geladen …' : 'Vereinfachte Schneiderpuppe, trifft die Umfänge exakt.');
+    if (window.THREE) buildBodyMesh();
+  }
   const tpl = TEMPLATES[S.tpl];
   R = solve(body, tpl, S.set, S.over[S.tpl]);
   G = groupPieces(R.pieces);
@@ -591,9 +893,7 @@ function compute() {
   if (window.THREE) buildHarness();
 }
 function renderTables() {
-  const L = body.L;
-  const chk = [['Brust', L.yB, S.m.bust], ['Unterbrust', L.yUB, S.m.underbust], ['Taille', 0, S.m.waist], ['Hüfte', L.yH, S.m.hip], ['Hals', L.yN, S.m.neck]];
-  $('check').innerHTML = chk.map(([n, y, t]) => { const c = body.circAt(y); return `<span>${n}</span><span>${fmt(c)} von ${fmt(t)}</span><b>${Math.abs(c - t) < 0.15 ? 'passt' : '±' + fmt(c - t)}</b>`; }).join('');
+  $('check').innerHTML = body.check.map(([n, c, t]) => { const d = c - t; return `<span>${esc(n)}</span><span>${fmt(c)} von ${fmt(t)}</span><b style="${Math.abs(d) >= 1.5 ? 'color:var(--mut)' : ''}">${Math.abs(d) < 0.5 ? 'passt' : (d > 0 ? '+' : '−') + fmt(Math.abs(d))}</b>`; }).join('');
   $('cut').innerHTML = G.length ? G.map((p, i) => `<tr data-k="${p.keys.join(' ')}"><td>${i + 1}</td><td>${esc(p.name)}</td><td class="r">${fmt(p.path)}</td><td class="r">−${fmt(p.minus)}</td><td class="r">+${fmt(p.plus)}</td><td class="r">${p.ease >= 0 ? '+' : '−'}${fmt(Math.abs(p.ease))}</td><td class="r cut">${fmt(p.cut)} cm</td><td class="r">×${p.qty}</td></tr>`).join('') : '<tr><td colspan="8">Keine Riemen in dieser Vorlage.</td></tr>';
   const pcs = R.pieces.length;
   $('tiles').innerHTML = [
@@ -637,7 +937,7 @@ function init3D() {
 }
 function camUpdate() {
   if (!camera) return;
-  const L = body.L, cy = (L.yTop + L.yC - 38) / 2 - 4;
+  const L = body.L, cy = body.mesh ? (L.yTop + L.yC) / 2 + 4 : (L.yTop + L.yC - 38) / 2 - 4;
   camera.position.set(V.dist * Math.sin(V.ry) * Math.cos(V.rx), cy + V.dist * Math.sin(V.rx), V.dist * Math.cos(V.ry) * Math.cos(V.rx));
   camera.lookAt(0, cy, 0); draw();
 }
@@ -655,6 +955,11 @@ const skin = () => new THREE.MeshStandardMaterial({ color: 0x9a9aa3, roughness: 
 function buildBodyMesh() {
   if (!bodyGrp) return; clear(bodyGrp); bodyMeshes = [];
   const L = body.L, m = skin();
+  if (body.mesh) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(body.mesh.pos, 3)); g.setIndex(new THREE.BufferAttribute(body.mesh.tri, 1)); g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, m); bodyGrp.add(mesh); bodyMeshes.push(mesh); camUpdate(); return;
+  }
   const torso = gridMesh((u, v) => { const th = u * 2 * Math.PI, y = lerp(L.yBot, body.yTop, v); return surfPoint(body, 'T', th, y); }, 96, 140, m);
   const capB = gridMesh((u, v) => { const th = u * 2 * Math.PI, p = surfPoint(body, 'T', th, L.yBot); return [p[0] * v, L.yBot - (1 - v) * 1.5, p[2] * v]; }, 96, 6, m);
   const capT = gridMesh((u, v) => { const th = -u * 2 * Math.PI, p = surfPoint(body, 'T', th, body.yTop); return [p[0] * v, body.yTop + (1 - v) * 1, p[2] * v]; }, 96, 6, m);
@@ -668,8 +973,8 @@ function buildBodyMesh() {
   camUpdate();
 }
 function normalAt(p) {
-  if (p[1] < body.L.yBot + 0.5) { const s = p[0] >= 0 ? 'L' : 'R', t = body.thighs[s === 'L' ? 1 : 0]; return surfNormal(body, s, Math.atan2(p[0] - t.cx, p[2] - t.cz), p[1]); }
-  return surfNormal(body, 'T', Math.atan2(p[0], p[2]), p[1]);
+  const s = p[1] < body.surfs.T.ymin + 0.3 ? (p[0] >= 0 ? 'L' : 'R') : 'T', c = body.surfs[s].c(clamp(p[1], body.surfs[s].ymin, body.surfs[s].ymax));
+  return surfNormal(body, s, Math.atan2(p[0] - c[0], p[2] - c[1]), clamp(p[1], body.surfs[s].ymin, body.surfs[s].ymax));
 }
 function ribbon(pts, w) {
   const pos = [], idx = [], n = pts.length;
@@ -731,13 +1036,15 @@ function moveNode(id, p, shift) {
     const lp = tpl.loops.find((l) => l.id === def.loop);
     if (shift) { const dy = (O[lp.id] && O[lp.id].dy || 0) + (p[1] - cur.y); set(lp.id, { dy }); const mi = mirrorId(lp.id); if (mi && !S.nosym && tpl.loops.find((l) => l.id === mi)) set(mi, { dy }); }
     else {
-      const c = lp.s === 'T' ? [0, 0] : [body.thighs[lp.s === 'L' ? 1 : 0].cx, body.thighs[lp.s === 'L' ? 1 : 0].cz];
+      const c = body.surfs[lp.s].c(cur.y);
       const th = Math.atan2(p[0] - c[0], p[2] - c[1]) / DEG; set(id, { th });
       const mi = mirrorId(id); if (mi && !S.nosym && tpl.nodes.find((n) => n.id === mi)) set(mi, { th: -th });
     }
   } else {
-    if (p[1] < body.L.yBot) return;
-    const th = Math.atan2(p[0], p[2]) / DEG, dy = (O[id] && O[id].dy || 0) + (p[1] - cur.y);
+    const T = body.surfs.T; if (p[1] < T.ymin || p[1] > T.ymax) return;
+    const cc = T.c(p[1]), th = Math.atan2(p[0] - cc[0], p[2] - cc[1]) / DEG;
+    if (Math.abs(p[0] - cc[0]) > T.r(Math.PI / 2, p[1]) * 1.2) return; // Arm getroffen
+    const dy = (O[id] && O[id].dy || 0) + (p[1] - cur.y);
     set(id, { th, dy });
     const mi = mirrorId(id); if (mi && !S.nosym && tpl.nodes.find((n) => n.id === mi)) set(mi, { th: -th, dy });
     else if (!mi && !S.nosym) set(id, { th: 0, dy }); // Mittelringe bleiben in der Mitte
@@ -746,6 +1053,9 @@ function moveNode(id, p, shift) {
 }
 compute();
 if (window.THREE) init3D(); else { $('loading').textContent = '3D-Bibliothek konnte nicht geladen werden. Die Berechnung funktioniert trotzdem.'; }
+// Realistisches Körpermodell nachladen (MakeHuman, CC0)
+fetch('data/body.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { D = MeshBody.load(j); if (S.model === 'mesh') schedule(true, true); })
+  .catch(() => { $('modelInfo').textContent = 'Realistisches Modell konnte nicht geladen werden, die Schneiderpuppe wird verwendet.'; });
 }
 </script>
 </body>

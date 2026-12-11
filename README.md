@@ -4,7 +4,8 @@ Ein freies Werkzeug zum Entwerfen von Lederharnischen. Du gibst deine Körperma�
 
 ## Funktionen
 
-- **Körper aus Maßen:** Körpergröße, Hals, Schulterbreite, Brust, Unterbrust, Taille, Hüfte, Oberschenkel, Rückenlänge, vordere Länge, Brustpunktabstand und mehr. Die Umfänge werden am Modell exakt getroffen und angezeigt (Messkontrolle).
+- **Realistischer Körper aus Maßen:** Grundlage ist das freie [MakeHuman](https://github.com/makehumancommunity/makehuman)-Modell (Modelldaten CC0). Wie bei BodySlide gibt es Formziele (Slider); das Tool stellt sie selbst so ein, dass das Modell deine Maße trifft: Körpergröße, Hals, Schulterbreite, Brust, Unterbrust, Taille, Hüfte, Oberschenkel, Rückenlänge, vordere Länge, Brustpunktabstand, Brustpunkthöhe, Hüfttiefe. Die Messkontrolle zeigt jede Abweichung an (meist unter 1,5 cm).
+- **Schneiderpuppe:** vereinfachtes Modell, das die Umfänge exakt trifft und ohne Daten-Download sofort läuft.
 - **Vorlagen:** Bra-Harness, Ring-Cross, Bodyharness, Ganzkörper mit Beinschlaufen.
 - **Ringe verschieben:** Ringe mit der Maus am Körper ziehen, optional symmetrisch. Mit Umschalt-Taste wird ein ganzer Gurt in der Höhe verschoben.
 - **Echte Laufwege:** Verbindungsriemen liegen als straffe Pfade auf dem Körper (sie überspannen Mulden wie echtes Leder). Gurte werden wie mit dem Maßband auf ihrer Höhe gemessen.
@@ -12,24 +13,33 @@ Ein freies Werkzeug zum Entwerfen von Lederharnischen. Du gibst deine Körperma�
 
 ## Starten
 
-`dist/index.html` im Browser öffnen. Es wird keine Installation gebraucht; three.js wird von cdnjs geladen.
+```
+python3 -m http.server -d dist 8000
+```
+
+Dann http://localhost:8000 öffnen. Das realistische Körpermodell (`dist/data/body.json`) wird per fetch geladen und braucht deshalb einen Webserver; direkt als Datei geöffnet läuft das Tool mit der Schneiderpuppe. three.js kommt von cdnjs.
 
 ## Entwickeln
 
 ```
-src/core.js   Körpermodell, Riemenpfade, Zuschnittrechnung (ohne Browser lauffähig)
-src/ui.html   Oberfläche und 3D-Ansicht (three.js r128)
-build.py      setzt beides zu dist/index.html zusammen
+src/core.js                  Schneiderpuppe, Riemenpfade, Zuschnittrechnung (ohne Browser lauffähig)
+src/body-mesh.js             realistischer Körper: Formziele lösen, Maße am Mesh messen, Höhenkarte für Riemen
+src/ui.html                  Oberfläche und 3D-Ansicht (three.js r128)
+tools/build-body-data.mjs    lädt MakeHuman-Grundmesh und Formziele, bestimmt Messpunkte, schreibt data/body.json
+build.py                     setzt alles zu dist/ zusammen
+test/run.js                  prüft beide Körpermodelle und alle Vorlagen
 ```
 
 ```
-python3 build.py            # baut dist/index.html
-node -e "const C=require('./src/core.js'); const b=C.buildBody(C.PRESETS.frau); console.log(b.circAt(b.L.yB))"
+node tools/build-body-data.mjs   # nur nötig, wenn sich die Körperdaten ändern sollen
+python3 build.py                 # baut dist/
+node test/run.js                 # Tests
 ```
 
 ## So wird gerechnet
 
-1. Der Torso ist eine Folge von Querschnitten (Ellipsen mit getrennter Vorder- und Rückentiefe), dazwischen monoton interpoliert. Jeder Querschnitt wird so skaliert, dass seine konvexe Hülle (das, was ein Maßband misst) dem eingegebenen Umfang entspricht. Die Brust ist eine zusätzliche Wölbung, deren Höhe so gelöst wird, dass der Brustumfang stimmt.
+1. **Realistischer Körper:** Das MakeHuman-Grundmesh wird mit Geschlechts- und Maß-Formzielen verformt (wie die Slider in BodySlide). Ein Gauß-Newton-Löser stellt die Formziel-Gewichte so ein, dass die am Mesh gemessenen Maße deinen Eingaben entsprechen. Gemessen wird wie mit dem Maßband: Umfänge als konvexe Hülle eines Schnitts auf der richtigen Höhe, Längen entlang des Mittelprofils. Danach wird der Körper in eine zylindrische Höhenkarte r(θ, y) umgerechnet, auf der die Riemen liegen.
+1. **Schneiderpuppe:** Der Torso ist eine Folge von Querschnitten (Ellipsen mit getrennter Vorder- und Rückentiefe), dazwischen monoton interpoliert. Jeder Querschnitt wird so skaliert, dass seine konvexe Hülle (das, was ein Maßband misst) dem eingegebenen Umfang entspricht. Die Brust ist eine zusätzliche Wölbung, deren Höhe so gelöst wird, dass der Brustumfang stimmt.
 2. Knoten (Ringe, Schnallen) hängen an Körperhöhen wie Brustpunkt, Unterbrust oder Taille und wandern mit, wenn sich Maße ändern.
 3. Ein Riemen zwischen zwei Knoten wird als Polylinie so lange verkürzt und aus dem Körper heraus projiziert, bis er straff anliegt.
 
@@ -38,5 +48,7 @@ node -e "const C=require('./src/core.js'); const b=C.buildBody(C.PRESETS.frau); 
 Die Idee von Grundkörper plus Slidern stammt von [BodySlide and Outfit Studio](https://github.com/ousnius/BodySlide-and-Outfit-Studio) (GPL-3.0). Weil dieses Projekt ebenfalls unter GPL-3.0 steht, kann Code von dort übernommen werden, mit Quellenangabe.
 
 ## Lizenz
+
+Code: GPL-3.0. Die Körperdaten in `data/body.json` stammen aus MakeHuman und stehen unter CC0 1.0 (siehe https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md).
 
 GPL-3.0, siehe [LICENSE](LICENSE). Alle Längen sind rechnerische Richtwerte: vor dem Zuschneiden mit einem Probestreifen testen.
