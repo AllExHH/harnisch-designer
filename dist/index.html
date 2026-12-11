@@ -434,6 +434,8 @@ T.full.straps.push({ name: 'Beinsteg', a: 'hL', b: 'gL', side: 'L' }, { name: 'B
 const UA = (side, dy = -3) => ({ s: 'T', th: side * 100, ref: 'yA', dy }); // unter dem Arm durch
 const ring = (id, o) => ({ id, type: 'ring', ...o }), buckle = (id, o) => ({ id, type: 'buckle', ...o });
 const pair = (name, a, b, extra = {}) => [{ name, a: a + 'L', b: b + 'L', side: 'L', ...extra, via: extra.via && extra.via(1) }, { name, a: a + 'R', b: b + 'R', side: 'R', ...extra, via: extra.via && extra.via(-1) }];
+// Bogen um den Brustpunkt: Zwischenpunkte für straffe Riemen (rIn zur Mitte hin, rOut nach außen, ry senkrecht)
+const cupArc = (sd, angles, rIn = 8, rOut = 6.5, ry = 7) => angles.map((a) => { const c = Math.cos(a * DEG); return { s: 'T', bx: sd * (1 + c * (c < 0 ? rIn : rOut) / 9), ref: 'yB', dy: ry * Math.sin(a * DEG) }; });
 const COLLAR = { id: 'col', name: 'Halsband', s: 'T', ref: 'yN', dy: 2 };
 const loopLR = (id, name, ref, dy) => [{ id: id + 'L', name, s: 'L', ref, dy, side: 'L' }, { id: id + 'R', name, s: 'R', ref, dy, side: 'R' }];
 
@@ -450,13 +452,12 @@ T.halsKreuz = {
     ...pair('Kreuz unten', 'x', 'v').map((q) => ({ ...q, a: 'x' })), ...pair('Seitensteg', 's', 's2')],
 };
 T.rueckenX = {
-  name: 'Rücken-X-Träger', group: 'Vorbilder', hint: 'breite Träger, X auf dem Rücken, vorn zum tiefen Ring',
-  loops: [],
-  nodes: [ring('bk', { s: 'T', th: 180, ref: 'yS', dy: -5 }), ring('fL', { s: 'T', th: 35, ref: 'yA', dy: 4 }), ring('fR', { s: 'T', th: -35, ref: 'yA', dy: 4 }),
-    ring('lo', { s: 'T', th: 0, ref: 'yC', dy: 4 })],
-  straps: [...pair('Schulterträger', 'f', 'bk', { via: (sd) => [SH(sd)] }).map((q) => ({ ...q, b: 'bk' })),
-    ...pair('Seitenriemen', 'f', 'bk', { via: (sd) => [UA(sd)] }).map((q) => ({ ...q, b: 'bk' })),
-    ...pair('Frontträger', 'f', 'lo').map((q) => ({ ...q, b: 'lo' }))],
+  name: 'Rücken-X-Träger', hint: 'Träger vom Taillenring vorn über die Schultern, X mit Ring auf dem Rücken, Taillengurt',
+  loops: [{ id: 'wb', name: 'Taillengurt', s: 'T', ref: 'yW', dy: 0 }],
+  nodes: [ring('lo', { loop: 'wb', th: 0, d: 30 }), ring('kL', { loop: 'wb', th: 140 }), ring('kR', { loop: 'wb', th: -140 }), buckle('wB', { loop: 'wb', th: 75 }),
+    ring('bk', { s: 'T', th: 180, ref: 'yA', dy: -4, d: 30 })],
+  straps: [...pair('Träger vorn', 'lo', 'bk', { via: (sd) => [{ s: 'T', bx: sd * 0.35, ref: 'yUB', dy: 3 }, { s: 'T', bx: sd * 0.95, ref: 'yB', dy: 9 }, { s: 'T', th: sd * 62, ref: 'ySh', dy: -1.5 }, { s: 'T', th: sd * 118, ref: 'ySh', dy: -1.5 }] }).map((q) => ({ ...q, a: 'lo', b: 'bk' })),
+    { name: 'Rücken-X unten', a: 'bk', b: 'kR', side: 'R' }, { name: 'Rücken-X unten', a: 'bk', b: 'kL', side: 'L' }],
 };
 T.herzring = {
   name: 'Herzring-Body', group: 'Vorbilder', hint: 'Neckholder-X, Brustrahmen, Unterbrust- und Taillenband, Strumpfbänder, Kette',
@@ -482,11 +483,11 @@ T.oring = {
   name: 'O-Ring-Body', group: 'Vorbilder', hint: 'Neckholder-V zum Brustring, offene Cups, Taille, Strumpfbänder',
   loops: [COLLAR, { id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1 }, { id: 'wb', name: 'Taillenband', s: 'T', ref: 'yW', dy: 0 }, ...loopLR('lg', 'Strumpfband', 'yC', -14)],
   nodes: [ring('cL', { loop: 'col', th: 25 }), ring('cR', { loop: 'col', th: -25 }), buckle('cB', { loop: 'col', th: 180 }),
-    ring('sc', { s: 'T', th: 0, ref: 'yB', dy: 1 }), ring('bsL', { loop: 'ubb', th: 70 }), ring('bsR', { loop: 'ubb', th: -70 }), ring('uc', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
+    ring('sc', { s: 'T', th: 0, ref: 'yB', dy: 5, d: 30 }), ring('bsL', { loop: 'ubb', th: 62 }), ring('bsR', { loop: 'ubb', th: -62 }), ring('uc', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
     ring('wF', { loop: 'wb', th: 0 }), ring('wL', { loop: 'wb', th: 60 }), ring('wR', { loop: 'wb', th: -60 }), buckle('wB', { loop: 'wb', th: 180 }),
     ring('gL', { loop: 'lgL', th: 30 }), ring('gR', { loop: 'lgR', th: -30 }), buckle('gbL', { loop: 'lgL', th: 120 }), buckle('gbR', { loop: 'lgR', th: -120 })],
   straps: [...pair('Neckholder', 'c', 'sc').map((q) => ({ ...q, b: 'sc' })),
-    ...pair('Cup-Rahmen oben', 'sc', 'bs', { via: (sd) => [{ s: 'T', bx: sd * 1.1, ref: 'yB', dy: 8 }] }).map((q) => ({ ...q, a: 'sc' })),
+    ...pair('Cup-Rahmen', 'sc', 'bs', { via: (sd) => cupArc(sd, [150, 125, 100, 75, 50, 25, 0, -20], 8, 7, 8) }).map((q) => ({ ...q, a: 'sc' })),
     { name: 'Mittelsteg', a: 'sc', b: 'uc' }, { name: 'Bauchsteg', a: 'uc', b: 'wF' }, ...pair('Strapsband', 'w', 'g')],
 };
 T.yGurt = {
@@ -621,8 +622,6 @@ T.dreiring = {
   straps: [...pair('Halsträger', 'n', 'b'), ...pair('Ringsteg', 'b', 'mc').map((q) => ({ ...q, b: 'mc' })), { name: 'Mittelsteg', a: 'mc', b: 'lo' }, { name: 'Bauchsteg', a: 'lo', b: 'wF' },
     ...pair('Ring–Rücken', 'b', 'k', { via: (sd) => [UA(sd, -8)] }), { name: 'Rückenband', a: 'kL', b: 'kR', via: [{ s: 'T', th: 180, ref: 'yUB', dy: 0 }] }, { name: 'Schrittriemen', a: 'wF', b: 'cr' }],
 };
-// Bogen um den Brustpunkt: Zwischenpunkte für straffe Riemen (rIn zur Mitte hin, rOut nach außen, ry senkrecht)
-const cupArc = (sd, angles, rIn = 8, rOut = 6.5, ry = 7) => angles.map((a) => { const c = Math.cos(a * DEG); return { s: 'T', bx: sd * (1 + c * (c < 0 ? rIn : rOut) / 9), ref: 'yB', dy: ry * Math.sin(a * DEG) }; });
 T.ringBH = {
   name: 'Ring-BH', hint: 'runde Leder-Cuprahmen, Mittelring und Seitenringe, Doppelband unter der Brust, Träger',
   loops: [{ id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: 1 }, { id: 'ub2', name: 'Unterbrustband unten', s: 'T', ref: 'yUB', dy: -2.5 }],
@@ -693,11 +692,11 @@ T.doppelTraeger = {
 T.kreuzGanz = {
   name: 'Kreuz-Ganzkörper', hint: 'Neckholder zum Brustring, Cuprahmen, Taillengurt, Diagonalen zu den Schenkelbändern',
   loops: [COLLAR, { id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1 }, { id: 'wb', name: 'Taillengurt', s: 'T', ref: 'yW', dy: -2 }, ...loopLR('lg', 'Schenkelband', 'yC', -10), ...loopLR('lg2', 'Schenkelband unten', 'yC', -15)],
-  nodes: [ring('cF', { loop: 'col', th: 0 }), buckle('cB', { loop: 'col', th: 180 }), ring('m', { s: 'T', th: 0, ref: 'yB', dy: 2 }),
+  nodes: [ring('cF', { loop: 'col', th: 0 }), buckle('cB', { loop: 'col', th: 180 }), ring('m', { s: 'T', th: 0, ref: 'yB', dy: 5, d: 30 }),
     ring('uL', { loop: 'ubb', th: 70 }), ring('uR', { loop: 'ubb', th: -70 }), ring('u0', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
     ring('w0', { loop: 'wb', th: 0 }), ring('wL', { loop: 'wb', th: 60 }), ring('wR', { loop: 'wb', th: -60 }), buckle('wB', { loop: 'wb', th: 180 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 3 }),
     ring('gL', { loop: 'lgL', th: 30 }), ring('gR', { loop: 'lgR', th: -30 }), ring('g2L', { loop: 'lg2L', th: 30 }), ring('g2R', { loop: 'lg2R', th: -30 }), buckle('gbL', { loop: 'lgL', th: 120 }), buckle('gbR', { loop: 'lgR', th: -120 }), buckle('g2bL', { loop: 'lg2L', th: 120 }), buckle('g2bR', { loop: 'lg2R', th: -120 })],
-  straps: [{ name: 'Halssteg', a: 'cF', b: 'm' }, ...pair('Cuprahmen', 'm', 'u', { via: (sd) => [{ s: 'T', bx: sd * 1.5, ref: 'yB', dy: 8 }] }).map((q) => ({ ...q, a: 'm' })), { name: 'Mittelsteg', a: 'm', b: 'u0' }, { name: 'Bauchsteg', a: 'u0', b: 'w0' },
+  straps: [{ name: 'Halssteg', a: 'cF', b: 'm' }, ...pair('Cuprahmen', 'm', 'u', { via: (sd) => cupArc(sd, [150, 125, 100, 75, 50, 25, 0, -20], 8, 7, 8) }).map((q) => ({ ...q, a: 'm' })), { name: 'Mittelsteg', a: 'm', b: 'u0' }, { name: 'Bauchsteg', a: 'u0', b: 'w0' },
     { name: 'Diagonale', a: 'wL', b: 'cr', side: 'L' }, { name: 'Diagonale', a: 'wR', b: 'cr', side: 'R' }, ...pair('Schenkelsteg', 'w', 'g'), ...pair('Schenkelsteg unten', 'g', 'g2')],
 };
 const CATS = { grund: 'Grundformen', brust: 'Brust und Oberkörper', body: 'Body und Ganzkörper', kette: 'Ketten', guertel: 'Gurte und Hüfte' };
