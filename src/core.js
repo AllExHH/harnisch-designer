@@ -9,6 +9,7 @@ const v3 = {
   add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
   mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
   len: (a) => Math.hypot(a[0], a[1], a[2]),
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
   norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
 };
@@ -229,8 +230,8 @@ function tautPath(body, pts, off) {
     for (let i = 0; i < n; i++) {
       const t = i / n;
       let q;
-      if (A.s === B.s) { // auf der Oberfläche interpolieren, damit der Start nicht durch den Körper geht
-        let dth = B.th - A.th; if (dth > Math.PI) dth -= 2 * Math.PI; if (dth < -Math.PI) dth += 2 * Math.PI;
+      let dth = B.th - A.th; if (dth > Math.PI) dth -= 2 * Math.PI; if (dth < -Math.PI) dth += 2 * Math.PI;
+      if (A.s === B.s && body.surfs[A.s] && Math.abs(dth) < 150 * DEG) { // auf der Oberfläche interpolieren; fast gegenüber (Schritt): Sehne nach außen projizieren
         q = surfPoint(body, A.s, A.th + dth * t, lerp(A.y, B.y, t), off + 0.5);
       } else q = project(body, v3.add(A.p, v3.mul(v3.sub(B.p, A.p), t)), off);
       P.push(q); fixed.push(i === 0);
@@ -426,9 +427,203 @@ T.kaefig = {
   straps: [{ name: 'Käfigsteg Mitte', a: 'c0', b: 't0' }, ...pair('Käfigsteg innen', 'c1', 't1'), ...pair('Käfigsteg außen', 'c2', 't2'),
     { name: 'Gurtkreuz', a: 'a1L', b: 'a2R', side: 'R' }, { name: 'Gurtkreuz', a: 'a1R', b: 'a2L', side: 'L' }],
 };
+
+// ---- weitere Vorbilder (Damen-Harnische aus Shop- und eBay-Suche; eigene Namen) ----
+const CH = (o) => ({ chain: true, ...o });
+const P = (s, th, ref, dy, extra) => ({ s, th, ref, dy, ...extra });
+T.kettenBody = {
+  name: 'Ketten-Body', hint: 'nur Kette: Halskette, Ring-X über der Brust, Mittelstrang zum Schritt, Hüftbögen',
+  loops: [{ id: 'col', name: 'Halskette', s: 'T', ref: 'yN', dy: 1, chain: true }],
+  nodes: [ring('cL', { loop: 'col', th: 35, d: 12 }), ring('cR', { loop: 'col', th: -35, d: 12 }), ring('cK', { loop: 'col', th: 180, d: 12 }),
+    ring('btL', { s: 'T', bx: 1.5, ref: 'yB', dy: 8, d: 15 }), ring('btR', { s: 'T', bx: -1.5, ref: 'yB', dy: 8, d: 15 }), ring('m', { s: 'T', th: 0, ref: 'yB', dy: -1, d: 18 }),
+    ring('usL', { s: 'T', th: 62, ref: 'yUB', dy: -1, d: 15 }), ring('usR', { s: 'T', th: -62, ref: 'yUB', dy: -1, d: 15 }), ring('uc', { s: 'T', th: 0, ref: 'yUB', dy: -2, d: 15 }),
+    ring('wF', { s: 'T', th: 0, ref: 'yW', dy: -4, d: 18 }), ring('hL', { s: 'T', th: 85, ref: 'yH', dy: 4, d: 15 }), ring('hR', { s: 'T', th: -85, ref: 'yH', dy: 4, d: 15 }), ring('bk', { s: 'T', th: 180, ref: 'yW', dy: 0, d: 15 }),
+    ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 3, d: 15 })],
+  straps: [CH({ name: 'Kette Hals–Brust', a: 'cL', b: 'btL', side: 'L' }), CH({ name: 'Kette Hals–Brust', a: 'cR', b: 'btR', side: 'R' }),
+    ...pair('Kette Brust-X oben', 'bt', 'm', { chain: true }).map((q) => ({ ...q, b: 'm' })), ...pair('Kette Cup außen', 'bt', 'us', { chain: true }),
+    ...pair('Kette Brust-X unten', 'm', 'us', { chain: true }).map((q) => ({ ...q, a: 'm' })), CH({ name: 'Kette Mittelstrang', a: 'm', b: 'uc' }), CH({ name: 'Kette Mittelstrang', a: 'uc', b: 'wF' }),
+    ...pair('Kette Flanke', 'us', 'h', { chain: true }), ...pair('Kette Hüftbogen', 'h', 'wF', { chain: true, sag: 6 }).map((q) => ({ ...q, b: 'wF' })),
+    CH({ name: 'Kette Schritt', a: 'wF', b: 'cr' }), ...pair('Kette Rückenbogen', 'h', 'bk', { chain: true }).map((q) => ({ ...q, b: 'bk' })), CH({ name: 'Kette Nacken–Rücken', a: 'cK', b: 'bk' })],
+};
+T.strapsStern = {
+  name: 'Strapsgürtel-Stern', hint: 'Neckholder, offene Cups, Taillen- und Hüftband mit Sternkreuz, vier Strapse',
+  loops: [{ id: 'col', name: 'Halsband', s: 'T', ref: 'yN', dy: 1, w: 12 }, { id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1, w: 12 },
+    { id: 'wb', name: 'Taillenband', s: 'T', ref: 'yW', dy: -2, w: 15 }, { id: 'hb', name: 'Hüftband', s: 'T', ref: 'yH', dy: 4, w: 15 }, ...loopLR('lg', 'Strumpfrand (Strumpf)', 'yC', -16).map((l) => ({ ...l, ghost: true }))],
+  nodes: [ring('cL', { loop: 'col', th: 30, d: 15 }), ring('cR', { loop: 'col', th: -30, d: 15 }), buckle('cB', { loop: 'col', th: 180 }),
+    ring('tL', { s: 'T', bx: 1.4, ref: 'yB', dy: 8, d: 15 }), ring('tR', { s: 'T', bx: -1.4, ref: 'yB', dy: 8, d: 15 }), ring('mc', { s: 'T', th: 0, ref: 'yB', dy: -3, d: 15 }),
+    ring('uL', { loop: 'ubb', th: 70, d: 15 }), ring('uR', { loop: 'ubb', th: -70, d: 15 }), ring('uc', { loop: 'ubb', th: 0, d: 15 }), buckle('uB', { loop: 'ubb', th: 180 }),
+    ring('w1L', { loop: 'wb', th: 45, d: 15 }), ring('w1R', { loop: 'wb', th: -45, d: 15 }), ring('w2L', { loop: 'wb', th: 100, d: 15 }), ring('w2R', { loop: 'wb', th: -100, d: 15 }), buckle('wB', { loop: 'wb', th: 180 }),
+    ring('h0', { loop: 'hb', th: 0, d: 15 }), ring('h1L', { loop: 'hb', th: 35, d: 15 }), ring('h1R', { loop: 'hb', th: -35, d: 15 }), ring('h2L', { loop: 'hb', th: 150, d: 15 }), ring('h2R', { loop: 'hb', th: -150, d: 15 }), buckle('hB', { loop: 'hb', th: 180 }),
+    { id: 'gfL', type: 'clip', loop: 'lgL', th: 0 }, { id: 'gfR', type: 'clip', loop: 'lgR', th: 0 }, { id: 'gbL', type: 'clip', loop: 'lgL', th: 170 }, { id: 'gbR', type: 'clip', loop: 'lgR', th: -170 }],
+  straps: [...pair('Neckholder', 'c', 't', { w: 12 }), ...pair('Cup oben', 't', 'mc', { w: 12 }).map((q) => ({ ...q, b: 'mc' })), ...pair('Cup außen', 't', 'u', { w: 12 }),
+    { name: 'Mittelsteg', a: 'mc', b: 'uc', w: 12 }, ...pair('Seitensteg', 'u', 'w1', { w: 12 }),
+    { name: 'Sternkreuz', a: 'w1L', b: 'h1R', side: 'R', w: 12 }, { name: 'Sternkreuz', a: 'w1R', b: 'h1L', side: 'L', w: 12 }, { name: 'Sternsteg', a: 'w1L', b: 'h0', side: 'L', w: 12 }, { name: 'Sternsteg', a: 'w1R', b: 'h0', side: 'R', w: 12 },
+    ...pair('Flankensteg', 'w2', 'h1', { w: 12 }), ...pair('Straps vorn', 'h1', 'gf', { w: 12 }), ...pair('Straps hinten', 'h2', 'gb', { w: 12 })],
+};
+T.riemenBikini = {
+  name: 'Riemen-Bikini', hint: 'Träger zum Unterbrustband mit Schnalle vorn, Hüftgurt mit Käfig im Schritt',
+  loops: [{ id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: 0 }, { id: 'hb', name: 'Hüftgurt', s: 'T', ref: 'yC', dy: 9 }],
+  nodes: [buckle('uS', { loop: 'ubb', th: 0 }), ring('fL', { loop: 'ubb', th: 30 }), ring('fR', { loop: 'ubb', th: -30 }), ring('kL', { loop: 'ubb', th: 155 }), ring('kR', { loop: 'ubb', th: -155 }),
+    ring('hF', { loop: 'hb', th: 0 }), ring('hL', { loop: 'hb', th: 28 }), ring('hR', { loop: 'hb', th: -28 }), buckle('hB', { loop: 'hb', th: 180 }),
+    { id: 'qL', type: 'rivet', s: 'T', th: 14, ref: 'yC', dy: 4.5 }, { id: 'qR', type: 'rivet', s: 'T', th: -14, ref: 'yC', dy: 4.5 }, { id: 'qM', type: 'rivet', s: 'T', th: 0, ref: 'yC', dy: 4.5 }, ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 0.5 })],
+  straps: [...pair('Träger', 'f', 'k', { via: (sd) => [SH(sd)] }), ...pair('Käfig seitlich', 'h', 'q'), { name: 'Käfig quer', a: 'qL', b: 'qM', side: 'L' }, { name: 'Käfig quer', a: 'qR', b: 'qM', side: 'R' },
+    { name: 'Käfig Mitte', a: 'hF', b: 'qM' }, { name: 'Schrittsteg', a: 'qM', b: 'cr' }, ...pair('Schrittriemen', 'q', 'cr').map((q) => ({ ...q, b: 'cr' }))],
+};
+T.kettenBikini = {
+  name: 'Ketten-Bikini', hint: 'Kettentop mit Ringreihe unter der Brust, Hüftkette mit Ringen und Schrittkette',
+  loops: [{ id: 'col', name: 'Halskette', s: 'T', ref: 'yN', dy: 0, chain: true }, { id: 'ubb', name: 'Unterbrustkette', s: 'T', ref: 'yUB', dy: 0, chain: true }, { id: 'hb', name: 'Hüftkette', s: 'T', ref: 'yH', dy: 7, chain: true }],
+  nodes: [ring('cL', { loop: 'col', th: 40, d: 12 }), ring('cR', { loop: 'col', th: -40, d: 12 }),
+    ring('u0', { loop: 'ubb', th: 0, d: 18 }), ring('u1L', { loop: 'ubb', th: 25, d: 15 }), ring('u1R', { loop: 'ubb', th: -25, d: 15 }), ring('u2L', { loop: 'ubb', th: 55, d: 15 }), ring('u2R', { loop: 'ubb', th: -55, d: 15 }),
+    ring('tL', { s: 'T', bx: 1.6, ref: 'yB', dy: 7, d: 12 }), ring('tR', { s: 'T', bx: -1.6, ref: 'yB', dy: 7, d: 12 }),
+    ring('h0', { loop: 'hb', th: 0, d: 18 }), ring('h1L', { loop: 'hb', th: 20, d: 15 }), ring('h1R', { loop: 'hb', th: -20, d: 15 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 2, d: 12 })],
+  straps: [...pair('Kette Hals–Cup', 'c', 't', { chain: true }), ...pair('Kette Cup innen', 't', 'u1', { chain: true, sag: 1.5 }), ...pair('Kette Cup außen', 't', 'u2', { chain: true, sag: 1.5 }),
+    ...pair('Kette Bogen unter Brust', 'u1', 'u2', { chain: true, sag: 2.5 }), ...pair('Kette Hüftbogen', 'h1', 'h0', { chain: true, sag: 3 }).map((q) => ({ ...q, b: 'h0' })), { name: 'Kette Schritt', a: 'h0', b: 'cr', chain: true }],
+};
+T.kettenLeiter = {
+  name: 'Ketten-Leiter', hint: 'Neckholder aus Kette, Ringsäule vorn mit waagrechten Kettenbögen, Kettenslip',
+  loops: [{ id: 'col', name: 'Halskette', s: 'T', ref: 'yN', dy: 0, chain: true }, { id: 'ubb', name: 'Unterbrustkette', s: 'T', ref: 'yUB', dy: -1, chain: true }, { id: 'hb', name: 'Hüftkette', s: 'T', ref: 'yH', dy: 6, chain: true }],
+  nodes: [ring('cL', { loop: 'col', th: 45, d: 12 }), ring('cR', { loop: 'col', th: -45, d: 12 }), ring('r1', { s: 'T', th: 0, ref: 'yA', dy: 2, d: 18 }), ring('r2', { s: 'T', th: 0, ref: 'yB', dy: 4, d: 18 }), ring('r3', { s: 'T', th: 0, ref: 'yB', dy: -3, d: 18 }),
+    ring('u0', { loop: 'ubb', th: 0, d: 18 }), ring('sL', { loop: 'ubb', th: 75, d: 12 }), ring('sR', { loop: 'ubb', th: -75, d: 12 }),
+    ring('a1L', { s: 'T', th: 60, ref: 'yA', dy: 1, d: 10 }), ring('a1R', { s: 'T', th: -60, ref: 'yA', dy: 1, d: 10 }),
+    ring('h0', { loop: 'hb', th: 0, d: 15 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 2, d: 12 })],
+  straps: [...pair('Kette Neckholder', 'c', 'r1', { chain: true }).map((q) => ({ ...q, b: 'r1' })), { name: 'Kettensäule', a: 'r1', b: 'r2', chain: true }, { name: 'Kettensäule', a: 'r2', b: 'r3', chain: true }, { name: 'Kettensäule', a: 'r3', b: 'u0', chain: true },
+    ...pair('Kette Armausschnitt', 'a1', 's', { chain: true }), ...pair('Kettenbogen 1', 'r1', 'a1', { chain: true, sag: 1 }).map((q) => ({ ...q, a: 'r1' })),
+    ...pair('Kettenbogen 2', 'r2', 's', { chain: true, sag: 3 }).map((q) => ({ ...q, a: 'r2', via: [{ s: 'T', th: (q.side === 'L' ? 1 : -1) * 62, ref: 'yB', dy: 4 }] })),
+    ...pair('Kettenbogen 3', 'r3', 's', { chain: true, sag: 2 }).map((q) => ({ ...q, a: 'r3' })), { name: 'Kette Schritt', a: 'h0', b: 'cr', chain: true }],
+};
+T.halsbandKette = {
+  name: 'Halsband-Kettengeschirr', hint: 'breites Halsband mit Ziernieten und Hängering, Kettenbögen zum Ledergurt unter der Brust',
+  loops: [{ id: 'col', name: 'Halsband breit', s: 'T', ref: 'yN', dy: 1, w: 40, studs: 8 }, { id: 'ubb', name: 'Unterbrustgurt', s: 'T', ref: 'yUB', dy: -3, w: 25 }],
+  nodes: [{ id: 'cF', type: 'dring', loop: 'col', th: 0, d: 30 }, ring('cL', { loop: 'col', th: 50, d: 15 }), ring('cR', { loop: 'col', th: -50, d: 15 }), ring('ckL', { loop: 'col', th: 120, d: 15 }), ring('ckR', { loop: 'col', th: -120, d: 15 }), buckle('cB', { loop: 'col', th: 180 }),
+    ring('m', { s: 'T', th: 0, ref: 'yB', dy: 0, d: 25 }), ring('u0', { loop: 'ubb', th: 0, d: 20 }), ring('uL', { loop: 'ubb', th: 85, d: 20 }), ring('uR', { loop: 'ubb', th: -85, d: 20 }),
+    ring('ubL', { loop: 'ubb', th: 140, d: 20 }), ring('ubR', { loop: 'ubb', th: -140, d: 20 }), buckle('uB', { loop: 'ubb', th: 180 })],
+  straps: [...pair('Kette Hals–Mitte', 'c', 'm', { chain: true }).map((q) => ({ ...q, b: 'm' })), { name: 'Kette Mitte–Gurt', a: 'm', b: 'u0', chain: true },
+    ...pair('Kette außen', 'c', 'u', { chain: true, via: (sd) => [{ s: 'T', th: sd * 72, ref: 'yA', dy: 0 }] }), ...pair('Kette Rücken', 'ck', 'ub', { chain: true }),
+    ...pair('Hängekette', 'u', 'u0', { chain: true, sag: 9 }).map((q) => ({ ...q, b: 'u0' }))],
+};
+T.dreiring = {
+  name: 'Dreiring-Neckholder', hint: 'Nackenträger, zwei große Brustringe mit Mittelring, Ringsteg zum breiten Taillengurt',
+  loops: [{ id: 'nk', name: 'Nackenträger', s: 'T', ref: 'yN', dy: -1 }, { id: 'wb', name: 'Taillengurt breit', s: 'T', ref: 'yW', dy: 0, w: 50 }],
+  nodes: [ring('nL', { loop: 'nk', th: 40 }), ring('nR', { loop: 'nk', th: -40 }), buckle('nB', { loop: 'nk', th: 180 }),
+    ring('bL', { s: 'T', bx: 1, ref: 'yB', dy: 0, d: 90, wire: 6 }), ring('bR', { s: 'T', bx: -1, ref: 'yB', dy: 0, d: 90, wire: 6 }), ring('mc', { s: 'T', th: 0, ref: 'yB', dy: 0, d: 25 }),
+    ring('lo', { s: 'T', th: 0, ref: 'yUB', dy: -2, d: 30 }), ring('wF', { loop: 'wb', th: 0, d: 25 }), ring('kL', { s: 'T', th: 150, ref: 'yUB', dy: 0 }), ring('kR', { s: 'T', th: -150, ref: 'yUB', dy: 0 }), buckle('wB', { loop: 'wb', th: 180 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 2 })],
+  straps: [...pair('Halsträger', 'n', 'b'), ...pair('Ringsteg', 'b', 'mc').map((q) => ({ ...q, b: 'mc' })), { name: 'Mittelsteg', a: 'mc', b: 'lo' }, { name: 'Bauchsteg', a: 'lo', b: 'wF' },
+    ...pair('Ring–Rücken', 'b', 'k', { via: (sd) => [UA(sd, -8)] }), { name: 'Rückenband', a: 'kL', b: 'kR', via: [{ s: 'T', th: 180, ref: 'yUB', dy: 0 }] }, { name: 'Schrittriemen', a: 'wF', b: 'cr' }],
+};
+// Bogen um den Brustpunkt: Zwischenpunkte für straffe Riemen (rIn zur Mitte hin, rOut nach außen, ry senkrecht)
+const cupArc = (sd, angles, rIn = 8, rOut = 6.5, ry = 7) => angles.map((a) => { const c = Math.cos(a * DEG); return { s: 'T', bx: sd * (1 + c * (c < 0 ? rIn : rOut) / 9), ref: 'yB', dy: ry * Math.sin(a * DEG) }; });
+T.ringBH = {
+  name: 'Ring-BH', hint: 'runde Leder-Cuprahmen, Mittelring und Seitenringe, Doppelband unter der Brust, Träger',
+  loops: [{ id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: 1 }, { id: 'ub2', name: 'Unterbrustband unten', s: 'T', ref: 'yUB', dy: -2.5 }],
+  nodes: [ring('c', { s: 'T', th: 0, ref: 'yB', dy: 0, d: 30 }), ring('oL', { s: 'T', bx: 1.72, ref: 'yB', dy: 0, d: 30 }), ring('oR', { s: 'T', bx: -1.72, ref: 'yB', dy: 0, d: 30 }),
+    { id: 'tL', type: 'rivet', s: 'T', bx: 1, ref: 'yB', dy: 7 }, { id: 'tR', type: 'rivet', s: 'T', bx: -1, ref: 'yB', dy: 7 },
+    ring('u0', { loop: 'ubb', th: 0 }), ring('sL', { loop: 'ubb', th: 85 }), ring('sR', { loop: 'ubb', th: -85 }),
+    ring('kL', { loop: 'ubb', th: 150 }), ring('kR', { loop: 'ubb', th: -150 }), buckle('uB', { loop: 'ubb', th: 180 }), ring('v0', { loop: 'ub2', th: 0 }), buckle('vB', { loop: 'ub2', th: 180 })],
+  straps: [...pair('Cuprahmen oben innen', 't', 'c', { via: (sd) => cupArc(sd, [130]) }).map((q) => ({ ...q, b: 'c' })), ...pair('Cuprahmen oben außen', 't', 'o', { via: (sd) => cupArc(sd, [50]) }),
+    ...pair('Cuprahmen unten', 'o', 'c', { via: (sd) => cupArc(sd, [-35, -70, -110, -145]) }).map((q) => ({ ...q, b: 'c' })), ...pair('Cup Mitte', 'o', 'c').map((q) => ({ ...q, b: 'c' })),
+    ...pair('Seitensteg', 'o', 's'), ...pair('Träger', 't', 'k', { via: (sd) => [SH(sd)] }), { name: 'Mittelsteg', a: 'c', b: 'u0' }, { name: 'Mittelsteg unten', a: 'u0', b: 'v0' }],
+};
+T.kettenSchleier = {
+  name: 'Halsband mit Kettenschleier', hint: 'Halsband mit Ring, Lederstreben, Kettendreiecke und hängende Ketten am Unterbrustgurt',
+  loops: [{ id: 'col', name: 'Halsband', s: 'T', ref: 'yN', dy: 1, w: 30, studs: 4 }, { id: 'ubb', name: 'Unterbrustgurt', s: 'T', ref: 'yUB', dy: -1, w: 25 }],
+  nodes: [ring('cF', { loop: 'col', th: 0, d: 20 }), ring('cL', { loop: 'col', th: 60, d: 15 }), ring('cR', { loop: 'col', th: -60, d: 15 }), buckle('cB', { loop: 'col', th: 180 }),
+    ring('m', { s: 'T', th: 0, ref: 'yB', dy: 5, d: 25 }), ring('sL', { s: 'T', th: 75, ref: 'yA', dy: -3, d: 15 }), ring('sR', { s: 'T', th: -75, ref: 'yA', dy: -3, d: 15 }),
+    ring('u0', { loop: 'ubb', th: 0, d: 20 }), ring('uL', { loop: 'ubb', th: 45, d: 15 }), ring('uR', { loop: 'ubb', th: -45, d: 15 }), ring('u2L', { loop: 'ubb', th: 95, d: 15 }), ring('u2R', { loop: 'ubb', th: -95, d: 15 }), buckle('uB', { loop: 'ubb', th: 180 })],
+  straps: [{ name: 'Lederstrebe', a: 'cF', b: 'm', w: 15 }, ...pair('Lederstrebe seitlich', 'c', 's', { w: 15 }),
+    ...pair('Kette Mitte–Seite', 'm', 's', { chain: true, sag: 2 }).map((q) => ({ ...q, a: 'm' })), ...pair('Kette Seite–Gurt', 's', 'u2', { chain: true }), { name: 'Kette Mitte–Gurt', a: 'm', b: 'u0', chain: true },
+    ...pair('Kettenschleier oben', 'u', 'u2', { chain: true, sag: 3 }), ...pair('Kettenschleier unten', 'u', 'u2', { chain: true, sag: 6 }), ...pair('Kettenschleier Mitte', 'u0', 'u', { chain: true, sag: 4 }).map((q) => ({ ...q, a: 'u0' }))],
+};
+T.leiterBody = {
+  name: 'Leiter-Body', hint: 'Y-Träger, drei Quergurte mit Mittelringen, Mittelsteg durch den Schritt zum Rücken',
+  loops: [{ id: 'q1', name: 'Quergurt Brust', s: 'T', ref: 'yB', dy: 3 }, { id: 'q2', name: 'Quergurt Unterbrust', s: 'T', ref: 'yUB', dy: -2 }, { id: 'q3', name: 'Quergurt Taille', s: 'T', ref: 'yW', dy: -3 }],
+  nodes: [ring('y', { s: 'T', th: 0, ref: 'yA', dy: 3 }), ring('yk', { s: 'T', th: 180, ref: 'yA', dy: 0 }),
+    ring('a1', { loop: 'q1', th: 0 }), buckle('b1', { loop: 'q1', th: 180 }), ring('a2', { loop: 'q2', th: 0 }), buckle('b2', { loop: 'q2', th: 180 }),
+    ring('a3', { loop: 'q3', th: 0 }), ring('k3', { loop: 'q3', th: 180 }), buckle('b3', { loop: 'q3', th: 100 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 2 })],
+  straps: [{ name: 'Y-Träger', a: 'y', b: 'yk', via: [SH(1)], side: 'L' }, { name: 'Y-Träger', a: 'y', b: 'yk', via: [SH(-1)], side: 'R' },
+    { name: 'Mittelsteg', a: 'y', b: 'a1' }, { name: 'Mittelsteg', a: 'a1', b: 'a2' }, { name: 'Mittelsteg', a: 'a2', b: 'a3' }, { name: 'Rückensteg', a: 'yk', b: 'k3' },
+    { name: 'Schrittriemen vorn', a: 'a3', b: 'cr' }, { name: 'Schrittriemen hinten', a: 'cr', b: 'k3', via: [{ crotch: true, z: 1 }, { crotch: true, z: -4 }] }],
+};
+T.kettenNetz = {
+  name: 'Ketten-Netz', hint: 'Kettenrock mit Ringknoten auf drei Ebenen, Bögen und Fransen an der Hüfte',
+  loops: [{ id: 'col', name: 'Halskette', s: 'T', ref: 'yN', dy: 0, chain: true }, { id: 'ubb', name: 'Unterbrustkette', s: 'T', ref: 'yUB', dy: 0, chain: true }, { id: 'hb', name: 'Hüftkette', s: 'T', ref: 'yH', dy: 4, chain: true }],
+  nodes: [ring('cL', { loop: 'col', th: 40, d: 12 }), ring('cR', { loop: 'col', th: -40, d: 12 }), ring('tL', { s: 'T', bx: 1.4, ref: 'yB', dy: 8, d: 15 }), ring('tR', { s: 'T', bx: -1.4, ref: 'yB', dy: 8, d: 15 }),
+    ring('u0', { loop: 'ubb', th: 0, d: 20 }), ring('uL', { loop: 'ubb', th: 45, d: 15 }), ring('uR', { loop: 'ubb', th: -45, d: 15 }), ring('u2L', { loop: 'ubb', th: 100, d: 15 }), ring('u2R', { loop: 'ubb', th: -100, d: 15 }),
+    ring('w0', { s: 'T', th: 0, ref: 'yW', dy: -2, d: 20 }), ring('wL', { s: 'T', th: 70, ref: 'yW', dy: -3, d: 15 }), ring('wR', { s: 'T', th: -70, ref: 'yW', dy: -3, d: 15 }),
+    ring('h0', { loop: 'hb', th: 0, d: 15 }), ring('hL', { loop: 'hb', th: 35, d: 15 }), ring('hR', { loop: 'hb', th: -35, d: 15 }),
+    { id: 'f1L', type: 'end', s: 'T', th: 10, ref: 'yC', dy: 0 }, { id: 'f1R', type: 'end', s: 'T', th: -10, ref: 'yC', dy: 0 }, { id: 'f2L', type: 'end', s: 'T', th: 30, ref: 'yC', dy: 2 }, { id: 'f2R', type: 'end', s: 'T', th: -30, ref: 'yC', dy: 2 }],
+  straps: [...pair('Kette Hals–Brust', 'c', 't', { chain: true }), ...pair('Kette Cup', 't', 'u', { chain: true, sag: 1.5 }), ...pair('Kette Cup innen', 't', 'u0', { chain: true, sag: 1.5 }).map((q) => ({ ...q, b: 'u0' })),
+    { name: 'Kette Mitte', a: 'u0', b: 'w0', chain: true }, ...pair('Kette Diagonale', 'u', 'w', { chain: true }), ...pair('Kettenbogen Taille', 'w', 'w0', { chain: true, sag: 4 }).map((q) => ({ ...q, b: 'w0' })), ...pair('Kette Flanke', 'u2', 'w', { chain: true }),
+    { name: 'Kette Mitte unten', a: 'w0', b: 'h0', chain: true }, ...pair('Kette Diagonale unten', 'w', 'h', { chain: true }),
+    ...pair('Franse', 'h0', 'f1', { chain: true }).map((q) => ({ ...q, a: 'h0' })), ...pair('Franse', 'h', 'f2', { chain: true })],
+};
+T.hueftSchenkel = {
+  name: 'Hüftgeschirr mit Schenkelbändern', hint: 'Hüftgurt mit Rückenring, Riemen vorn und hinten zu den Schenkelbändern, D-Ringe für Fesseln',
+  loops: [{ id: 'hb', name: 'Hüftgurt', s: 'T', ref: 'yH', dy: 7, w: 25 }, ...loopLR('lg', 'Schenkelband', 'yC', -12).map((l) => ({ ...l, w: 25 }))],
+  nodes: [ring('hK', { loop: 'hb', th: 180, d: 30 }), ring('hFL', { loop: 'hb', th: 30 }), ring('hFR', { loop: 'hb', th: -30 }), { id: 'dL', type: 'dring', loop: 'hb', th: 95, d: 30 }, { id: 'dR', type: 'dring', loop: 'hb', th: -95, d: 30 },
+    ring('hBL', { loop: 'hb', th: 150 }), ring('hBR', { loop: 'hb', th: -150 }), buckle('hS', { loop: 'hb', th: 0 }),
+    ring('gfL', { loop: 'lgL', th: 20 }), ring('gfR', { loop: 'lgR', th: -20 }), ring('gkL', { loop: 'lgL', th: 160 }), ring('gkR', { loop: 'lgR', th: -160 }), buckle('gsL', { loop: 'lgL', th: 90 }), buckle('gsR', { loop: 'lgR', th: -90 })],
+  straps: [...pair('Schenkelriemen vorn', 'hF', 'gf'), ...pair('Schenkelriemen hinten', 'hB', 'gk')],
+};
+T.taillengurt = {
+  name: 'Breiter Taillengurt', hint: 'Taillengurt 60 mm mit D-Ringen und Frontring, schmaler Gurt darüber',
+  loops: [{ id: 'wb', name: 'Taillengurt breit', s: 'T', ref: 'yW', dy: 0, w: 60, studs: 10 }, { id: 'w2', name: 'Aufgesetzter Gurt', s: 'T', ref: 'yW', dy: 0, w: 20 }],
+  nodes: [ring('wF', { loop: 'wb', th: 0, d: 40, wire: 6 }), { id: 'dL', type: 'dring', loop: 'wb', th: 70, d: 40 }, { id: 'dR', type: 'dring', loop: 'wb', th: -70, d: 40 }, { id: 'dkL', type: 'dring', loop: 'wb', th: 140, d: 40 }, { id: 'dkR', type: 'dring', loop: 'wb', th: -140, d: 40 },
+    { id: 'eL', type: 'rivet', loop: 'w2', th: 115 }, { id: 'eR', type: 'rivet', loop: 'w2', th: -115 }, buckle('wB1', { loop: 'w2', th: 160 }), buckle('wB2', { loop: 'w2', th: -160 })],
+  straps: [],
+};
+T.doppelTraeger = {
+  name: 'Doppelgurt mit H-Rücken', hint: 'Schulterträger als H auf dem Rücken, vorn zu zwei Gurten unter der Brust',
+  loops: [{ id: 'g1', name: 'Brustgurt oben', s: 'T', ref: 'yUB', dy: 1 }, { id: 'g2', name: 'Brustgurt unten', s: 'T', ref: 'yUB', dy: -3 }],
+  nodes: [ring('f1L', { loop: 'g1', th: 30 }), ring('f1R', { loop: 'g1', th: -30 }), ring('k1L', { loop: 'g1', th: 160 }), ring('k1R', { loop: 'g1', th: -160 }), buckle('b1', { loop: 'g1', th: 0 }),
+    ring('f2L', { loop: 'g2', th: 30 }), ring('f2R', { loop: 'g2', th: -30 }), ring('k2L', { loop: 'g2', th: 160 }), ring('k2R', { loop: 'g2', th: -160 }), buckle('b2', { loop: 'g2', th: 0 }),
+    ring('hL', { s: 'T', th: 165, ref: 'yA', dy: 3 }), ring('hR', { s: 'T', th: -165, ref: 'yA', dy: 3 })],
+  straps: [...pair('Schulterträger', 'f1', 'h', { via: (sd) => [SH(sd)] }), ...pair('Rückenträger', 'h', 'k1'), { name: 'H-Quersteg', a: 'hL', b: 'hR' }, ...pair('Steg vorn', 'f1', 'f2'), ...pair('Steg hinten', 'k1', 'k2')],
+};
+T.kreuzGanz = {
+  name: 'Kreuz-Ganzkörper', hint: 'Neckholder zum Brustring, Cuprahmen, Taillengurt, Diagonalen zu den Schenkelbändern',
+  loops: [COLLAR, { id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1 }, { id: 'wb', name: 'Taillengurt', s: 'T', ref: 'yW', dy: -2 }, ...loopLR('lg', 'Schenkelband', 'yC', -10), ...loopLR('lg2', 'Schenkelband unten', 'yC', -15)],
+  nodes: [ring('cF', { loop: 'col', th: 0 }), buckle('cB', { loop: 'col', th: 180 }), ring('m', { s: 'T', th: 0, ref: 'yB', dy: 2 }),
+    ring('uL', { loop: 'ubb', th: 70 }), ring('uR', { loop: 'ubb', th: -70 }), ring('u0', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
+    ring('w0', { loop: 'wb', th: 0 }), ring('wL', { loop: 'wb', th: 60 }), ring('wR', { loop: 'wb', th: -60 }), buckle('wB', { loop: 'wb', th: 180 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 3 }),
+    ring('gL', { loop: 'lgL', th: 30 }), ring('gR', { loop: 'lgR', th: -30 }), ring('g2L', { loop: 'lg2L', th: 30 }), ring('g2R', { loop: 'lg2R', th: -30 }), buckle('gbL', { loop: 'lgL', th: 120 }), buckle('gbR', { loop: 'lgR', th: -120 }), buckle('g2bL', { loop: 'lg2L', th: 120 }), buckle('g2bR', { loop: 'lg2R', th: -120 })],
+  straps: [{ name: 'Halssteg', a: 'cF', b: 'm' }, ...pair('Cuprahmen', 'm', 'u', { via: (sd) => [{ s: 'T', bx: sd * 1.5, ref: 'yB', dy: 8 }] }).map((q) => ({ ...q, a: 'm' })), { name: 'Mittelsteg', a: 'm', b: 'u0' }, { name: 'Bauchsteg', a: 'u0', b: 'w0' },
+    { name: 'Diagonale', a: 'wL', b: 'cr', side: 'L' }, { name: 'Diagonale', a: 'wR', b: 'cr', side: 'R' }, ...pair('Schenkelsteg', 'w', 'g'), ...pair('Schenkelsteg unten', 'g', 'g2')],
+};
+const CATS = { grund: 'Grundformen', brust: 'Brust und Oberkörper', body: 'Body und Ganzkörper', kette: 'Ketten', guertel: 'Gurte und Hüfte' };
+const CAT = { bra: 'grund', cross: 'grund', body: 'grund', full: 'grund', halsKreuz: 'brust', rueckenX: 'brust', yGurt: 'brust', kaefig: 'brust', dreiring: 'brust', ringBH: 'brust', doppelTraeger: 'brust', halsbandKette: 'kette', kettenSchleier: 'kette', kettenY: 'kette', kettenSchmuck: 'kette', kettenBody: 'kette', kettenBikini: 'kette', kettenLeiter: 'kette', kettenNetz: 'kette', herzring: 'body', schleife: 'body', oring: 'body', offen: 'body', doppelsteg: 'body', strapsStern: 'body', riemenBikini: 'body', leiterBody: 'body', kreuzGanz: 'body', hueftSchenkel: 'guertel', taillengurt: 'guertel' };
+for (const k in T) { T[k].cat = CAT[k] || 'body'; delete T[k].group; }
 const TEMPLATES = T;
 
-const DEFAULT_SET = { width: 20, thick: 3, ringD: 25, wire: 4, fold: 3, buckleLen: 3, holes: 5, holeGap: 2, tip: 4, ease: 1.5, fit: 0, rivets: 2, waste: 10 };
+const DEFAULT_SET = { width: 20, thick: 3, ringD: 25, wire: 4, fold: 3, buckleLen: 3, holes: 5, holeGap: 2, tip: 4, ease: 1.5, fit: 0, rivets: 2, waste: 10, mat: 'glatt', color: 'schwarz', metal: 'chrom', chainType: 'anker' };
+
+// ---------- Materialien ----------
+// stretch: Dehnung im Tragen in % (Riemen wird um len*stretch/(100+stretch) kürzer zugeschnitten)
+const MATERIALS = {
+  glatt: { name: 'Blankleder (Rind, pflanzlich gegerbt)', thick: 3, stretch: 0, rough: 0.5, clear: 0, stitch: true, color: 'schwarz', note: 'formstabil, ideal für tragende Riemen; Kanten schleifen und polieren' },
+  sattel: { name: 'Sattlerleder (kräftig)', thick: 4, stretch: 0, rough: 0.55, clear: 0, stitch: true, color: 'cognac', note: 'sehr steif, für breite Gurte und Halsbänder; vor dem Umschlagen anfeuchten' },
+  nappa: { name: 'Nappa (weich, chromgegerbt)', thick: 1.6, stretch: 2, rough: 0.62, clear: 0, stitch: true, color: 'schwarz', note: 'weich auf der Haut, dehnt sich etwas: wird 2 % kürzer zugeschnitten; doppelt legen oder füttern' },
+  lack: { name: 'Lackleder', thick: 1.4, stretch: 1, rough: 0.12, clear: 1, stitch: true, color: 'schwarz', note: 'Hochglanz, knickempfindlich: Umschläge nicht scharf falzen' },
+  wetlook: { name: 'Wetlook / Kunstleder', thick: 1.2, stretch: 3, rough: 0.2, clear: 0.6, stitch: true, color: 'schwarz', note: 'günstig, leicht dehnbar: 3 % kürzer; Umschläge nähen statt nieten' },
+  biothane: { name: 'Biothane (beschichtetes Gurtband)', thick: 2.5, stretch: 0, rough: 0.35, clear: 0.2, stitch: false, color: 'schwarz', note: 'wasserfest, Kanten fransen nicht, mit Hohlnieten oder Chicago-Schrauben verbinden' },
+  elastik: { name: 'Elastikband (gewebt)', thick: 1, stretch: 12, rough: 0.8, clear: 0, stitch: false, weave: true, color: 'rot', note: 'sitzt unter Spannung: 12 % kürzer zugeschnitten; Enden umnähen, Ringe einschlaufen' },
+};
+const COLORS = { schwarz: 0x141213, braun: 0x4a2c1a, cognac: 0x8a4b22, natur: 0xc49a6c, rot: 0x9c1a1f, bordeaux: 0x4f1320, weiss: 0xe9e6df, rosa: 0xd58ca0 };
+const METALS = {
+  chrom: { name: 'Chrom glänzend', color: 0xd4d7de, rough: 0.16 },
+  stahl: { name: 'Edelstahl gebürstet', color: 0xb8bcc4, rough: 0.38 },
+  schwarz: { name: 'Schwarz matt', color: 0x2a2a2e, rough: 0.55 },
+  gunmetal: { name: 'Gunmetal', color: 0x4c4e56, rough: 0.3 },
+  messing: { name: 'Messing', color: 0xc8a052, rough: 0.28 },
+  gold: { name: 'Gold', color: 0xe2b85a, rough: 0.18 },
+  rose: { name: 'Roségold', color: 0xd99c86, rough: 0.2 },
+};
+// Kettentypen: Glied außen (mm), Drahtstärke (mm), Gewicht (g/m, Richtwert Stahl), flach = Panzerkette
+const CHAINS = {
+  fein: { name: 'Ankerkette fein', L: 7, W: 5, wire: 1.2, gpm: 25 },
+  anker: { name: 'Ankerkette mittel', L: 11, W: 7.5, wire: 1.8, gpm: 60 },
+  massiv: { name: 'Ankerkette massiv', L: 17, W: 11.5, wire: 3, gpm: 170 },
+  panzer: { name: 'Panzerkette', L: 9, W: 7, wire: 1.8, gpm: 75, flat: true },
+};
 
 function levelY(body, ref, dy) {
   const L = body.L;
@@ -441,9 +636,11 @@ function thetaForX(body, x, y) { // vorderer Winkel mit Oberflächen-x = x
   return th;
 }
 
+const RINGS = ['ring', 'dring', 'heart'];
 // Ganzer Rechengang: liefert Geometrie + Zuschnitt
 function solve(body, tpl, set, over) {
   set = { ...DEFAULT_SET, ...set }; over = over || {};
+  const MAT = MATERIALS[set.mat] || MATERIALS.glatt;
   const off = set.thick / 20; // Mittellinie des Leders über der Haut (mm -> cm, halbe Dicke)
   const loops = {}, nodes = {};
   for (const l of tpl.loops) {
@@ -459,73 +656,100 @@ function solve(body, tpl, set, over) {
       s = n.s; y = levelY(body, n.ref, n.dy + (o.dy || 0));
       th = o.th != null ? o.th * DEG : n.bx ? thetaForX(body, n.bx * body.m.bpDist / 2, y) : n.th * DEG;
     }
-    const p = n.loop ? loops[n.loop].H.at(s === 'T' ? th : th).p : surfPoint(body, s, th, y, off);
-    nodes[n.id] = { ...n, s, th, y, p, nrm: surfNormal(body, s, th, y) };
+    const p = n.loop ? loops[n.loop].H.at(th).p : surfPoint(body, s, th, y, off);
+    const d = n.d || set.ringD;
+    nodes[n.id] = { ...n, s, th, y, p, d, wire: n.wire || set.wire, R: RINGS.includes(n.type) ? (d / 2 + (n.wire || set.wire) / 2) / 10 : 0, nrm: surfNormal(body, s, th, y) };
   }
-  const ringR = (set.ringD / 2 + set.wire / 2) / 10;
   const pieces = [], drawn = [];
-  const endAllow = (type, role) => {
-    if (type === 'ring') return { minus: ringR, plus: set.fold, rivet: set.rivets, label: 'Ring' };
+  // Zugaben je Ende: minus = Teil des Laufwegs im Beschlag, plus = Umschlag/Zunge/Überlappung
+  const endAllow = (N, role, chain, w) => {
+    const t = N.type;
+    if (chain) return t === 'end' ? { minus: 0, plus: 0, rivet: 0, label: 'freies Ende' } : { minus: N.R || 0, plus: 0, rivet: 0, label: 'Karabiner' };
+    if (RINGS.includes(t)) return { minus: N.R, plus: set.fold, rivet: set.rivets, label: t === 'dring' ? 'D-Ring' : t === 'heart' ? 'Herzring' : 'Ring' };
+    if (t === 'rivet') return { minus: 0, plus: w / 10, rivet: 1, label: 'Nietkreuz' };
+    if (t === 'clip') return { minus: 0.6, plus: set.fold, rivet: set.rivets, label: 'Strapshalter' };
+    if (t === 'end') return { minus: 0, plus: 1, rivet: 0, label: 'Spitze' };
     if (role === 'tongue') return { minus: 0, plus: (set.holes - 1) / 2 * set.holeGap + set.tip, rivet: 0, label: 'Zunge' };
     return { minus: set.buckleLen / 2, plus: set.fold, rivet: set.rivets, label: 'Schnalle' };
   };
-  const addPiece = (name, side, path, len, eA, eB, ease, key) => {
+  const stretchOf = (len, chain) => chain ? 0 : -len * MAT.stretch / (100 + MAT.stretch);
+  const addPiece = (o) => {
+    const { name, side, pts, len, eA, eB, ease, key, chain, width, studs, A, B, rA, rB, loop } = o;
     const minus = eA.minus + eB.minus, plus = eA.plus + eB.plus;
     const cut = len - minus + plus + ease;
-    pieces.push({ key, name, side, path: len, minus, plus, ease, cut, rivets: eA.rivet + eB.rivet, ends: eA.label + ' / ' + eB.label });
-    drawn.push({ key, pts: path });
+    pieces.push({ key, name, side, path: len, minus, plus, ease, cut, rivets: eA.rivet + eB.rivet, ends: eA.label + ' / ' + eB.label, chain: !!chain, width: chain ? 0 : width, studs: studs || 0 });
+    drawn.push({ key, pts, chain: !!chain, w: width, studs: studs || 0, a: A.id, b: B.id, roleA: rA, roleB: rB, loop });
   };
   // Verbindungsriemen
   tpl.straps.forEach((st, i) => {
     const A = nodes[st.a], B = nodes[st.b];
-    const via = (st.via || []).map((v) => { const y = levelY(body, v.ref, v.dy); const th = v.bx ? thetaForX(body, v.bx * body.m.bpDist / 2, y) : v.th * DEG; return { s: v.s, th, y, p: surfPoint(body, v.s, th, y, off) }; });
-    const tp = tautPath(body, [A, ...via, B], off);
-    if (st.chain) { // Kette: Ende sitzt mit Karabiner/Öse am Ring, keine Lederzugaben
-      const eC = { minus: ringR, plus: 0, rivet: 0, label: 'Karabiner' };
-      addPiece(st.name, st.side, tp.pts, tp.len, eC, eC, 0, 's' + i); pieces[pieces.length - 1].chain = true; drawn[drawn.length - 1].chain = true;
-      return;
-    }
-    const fit = tp.len * set.fit / 100;
-    addPiece(st.name, st.side, tp.pts, tp.len, endAllow(A.type, 'frame'), endAllow(B.type, 'frame'), fit, 's' + i);
+    const via = (st.via || []).map((v) => { if (v.crotch) { const T = body.surfs.T, y = T.ymin, c = T.c(y); return { s: 'X', th: 0, y, p: [c[0], y - off - 0.3, c[1] + v.z] }; } const y = levelY(body, v.ref, v.dy); const th = v.bx ? thetaForX(body, v.bx * body.m.bpDist / 2, y) : v.th * DEG; return { s: v.s, th, y, p: surfPoint(body, v.s, th, y, off) }; });
+    let tp = tautPath(body, [A, ...via, B], off);
+    if (st.sag) tp = sagPath(body, tp.pts, st.sag, off);
+    const width = st.w || set.width;
+    const ease = st.chain ? 0 : tp.len * set.fit / 100 + stretchOf(tp.len, false);
+    addPiece({ name: st.name, side: st.side, pts: tp.pts, len: tp.len, eA: endAllow(A, 'frame', st.chain, width), eB: endAllow(B, 'frame', st.chain, width), ease, key: 's' + i, chain: st.chain, width, studs: st.studs, A, B, rA: 'frame', rB: 'frame' });
   });
   // Schlaufen, durch Knoten in Stücke geteilt
   for (const l of tpl.loops) {
+    if (l.ghost) continue; // nur Träger für Knoten (z. B. Strumpfrand)
     const L = loops[l.id];
     const ns = tpl.nodes.filter((n) => n.loop === l.id).map((n) => nodes[n.id]).sort((a, b) => ((a.th + 2 * Math.PI) % (2 * Math.PI)) - ((b.th + 2 * Math.PI) % (2 * Math.PI)));
-    const k = ns.length;
+    const k = ns.length, width = l.w || set.width;
     for (let i = 0; i < k; i++) {
       const A = ns[i], B = ns[(i + 1) % k];
       const la = L.H.at(A.th).len, lb = L.H.at(B.th).len;
       let len = (lb - la + L.H.total) % L.H.total; if (k === 1) len = L.H.total;
-      // Pfadpunkte für die Anzeige
       let a0 = A.th, a1 = B.th; while (a1 <= a0) a1 += 2 * Math.PI; if (k === 1) a1 = a0 + 2 * Math.PI;
-      const pts = []; const nseg = 48; for (let j = 0; j <= nseg; j++) pts.push(L.H.at(lerp(a0, a1, j / nseg)).p);
-      const ease = set.ease * len / L.H.total;
+      const pts = []; const nseg = Math.max(8, Math.ceil(len / 1.2)); for (let j = 0; j <= nseg; j++) pts.push(L.H.at(lerp(a0, a1, j / nseg)).p);
+      const ease = l.chain ? 0 : set.ease * len / L.H.total + stretchOf(len, false);
       const flip = l.side === 'R';
-      const eA = endAllow(A.type, A.type === 'buckle' && !flip ? 'tongue' : 'frame');
-      const eB = endAllow(B.type, B.type === 'buckle' && flip ? 'tongue' : 'frame');
+      const rA = A.type === 'buckle' && !flip ? 'tongue' : 'frame', rB = B.type === 'buckle' && flip ? 'tongue' : 'frame';
       const part = k > 1 ? (A.type === 'buckle' || B.type === 'buckle' ? ' (Schnallenteil)' : ' (Teilstück)') : '';
-      addPiece(l.name + part, l.side, pts, len, eA, eB, ease, l.id + ':' + i);
+      const studs = l.studs ? Math.round(l.studs * len / L.H.total) : 0;
+      addPiece({ name: l.name + part, side: l.side, pts, len, eA: endAllow(A, rA, l.chain, width), eB: endAllow(B, rB, l.chain, width), ease, key: l.id + ':' + i, chain: l.chain, width, studs, A, B, rA, rB, loop: l.id });
     }
   }
+  // breite Gurte: Umfang an Ober- und Unterkante (Konturschnitt)
+  const contour = tpl.loops.filter((l) => !l.ghost && !l.chain && (l.w || set.width) >= 30).map((l) => {
+    const L = loops[l.id], h = (l.w || set.width) / 20;
+    return { name: l.name, top: loopHull(body, l.s, L.y + h, off).total, mid: L.H.total, bot: loopHull(body, l.s, L.y - h, off).total, w: l.w || set.width };
+  });
   const nodeList = Object.values(nodes);
-  const rings = nodeList.filter((n) => n.type === 'ring').length;
-  const buckles = nodeList.filter((n) => n.type === 'buckle').length;
+  const cnt = (f) => nodeList.filter(f).length;
+  const ringSizes = {};
+  for (const n of nodeList) if (RINGS.includes(n.type)) { const k = n.type + ':' + n.d; ringSizes[k] = (ringSizes[k] || 0) + 1; }
+  const rings = cnt((n) => RINGS.includes(n.type)), buckles = cnt((n) => n.type === 'buckle');
   const rivets = pieces.reduce((s, p) => s + p.rivets, 0);
-  const total = pieces.reduce((s, p) => s + (p.chain ? 0 : p.cut), 0);
+  const leather = pieces.filter((p) => !p.chain);
+  const total = leather.reduce((s, p) => s + p.cut, 0);
+  const byWidth = {}; for (const p of leather) byWidth[p.width] = (byWidth[p.width] || 0) + p.cut;
   const chain = pieces.reduce((s, p) => s + (p.chain ? p.cut : 0), 0);
-  const carabiners = pieces.filter((p) => p.chain).length * 2;
-  return { pieces, drawn, nodes: nodeList, loops, rings, buckles, rivets, keepers: buckles, total, chain, carabiners, totalWaste: total * (1 + set.waste / 100), area: total * set.width / 10, set };
+  const carabiners = pieces.filter((p) => p.chain).reduce((s, p) => s + (p.ends.split(' / ').filter((x) => x === 'Karabiner').length), 0);
+  const CH = CHAINS[set.chainType] || CHAINS.anker;
+  return {
+    pieces, drawn, nodes: nodeList, loops, rings, buckles, rivets, keepers: buckles, total, chain, carabiners, set,
+    totalWaste: total * (1 + set.waste / 100), byWidth, area: leather.reduce((s, p) => s + p.cut * p.width / 10, 0),
+    ringSizes, clips: cnt((n) => n.type === 'clip'), rivetNodes: cnt((n) => n.type === 'rivet'), studs: pieces.reduce((s, p) => s + p.studs, 0),
+    chainGram: chain / 100 * CH.gpm, material: MAT, contour,
+  };
+}
+// Hängende Kette: Mitte sinkt um sag cm (Parabel als Näherung der Kettenlinie), bleibt außerhalb des Körpers
+function sagPath(body, pts, sag, off) {
+  const n = pts.length;
+  const P = pts.map((p, i) => { const t = i / (n - 1), d = sag * 4 * t * (1 - t); return project(body, [p[0], p[1] - d, p[2]], off); });
+  let len = 0; for (let i = 1; i < P.length; i++) len += v3.len(v3.sub(P[i], P[i - 1]));
+  return { pts: P, len };
 }
 
 // Gleiche linke/rechte Teile zusammenfassen
 function groupPieces(pieces) {
   const out = [];
   for (const p of pieces) {
-    const g = out.find((q) => q.name === p.name && !!q.chain === !!p.chain && Math.abs(q.cut - p.cut) < 0.3);
+    const g = out.find((q) => q.name === p.name && !!q.chain === !!p.chain && q.width === p.width && Math.abs(q.cut - p.cut) < 0.3);
     if (g) { g.qty++; g.keys.push(p.key); } else out.push({ ...p, qty: 1, keys: [p.key] });
   }
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { hull, perim, clamp, lerp, buildBody, solve, TEMPLATES, PRESETS, MEASURES, DEFAULT_SET, groupPieces, surfPoint, surfNormal };
+if (typeof module !== 'undefined') module.exports = { CATS, hull, perim, clamp, lerp, buildBody, solve, TEMPLATES, PRESETS, MEASURES, DEFAULT_SET, groupPieces, surfPoint, surfNormal, MATERIALS, COLORS, METALS, CHAINS, v3 };
