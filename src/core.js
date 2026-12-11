@@ -317,6 +317,115 @@ T.full.nodes.push(
   { id: 'hF', type: 'ring', loop: 'hb', th: 0 },
 );
 T.full.straps.push({ name: 'Beinsteg', a: 'hL', b: 'gL', side: 'L' }, { name: 'Beinsteg', a: 'hR', b: 'gR', side: 'R' });
+
+// ---- Vorlagen nach gängigen Handelsmodellen (eigene Namen, Riemenführung nachempfunden) ----
+const UA = (side, dy = -3) => ({ s: 'T', th: side * 100, ref: 'yA', dy }); // unter dem Arm durch
+const ring = (id, o) => ({ id, type: 'ring', ...o }), buckle = (id, o) => ({ id, type: 'buckle', ...o });
+const pair = (name, a, b, extra = {}) => [{ name, a: a + 'L', b: b + 'L', side: 'L', ...extra, via: extra.via && extra.via(1) }, { name, a: a + 'R', b: b + 'R', side: 'R', ...extra, via: extra.via && extra.via(-1) }];
+const COLLAR = { id: 'col', name: 'Halsband', s: 'T', ref: 'yN', dy: 2 };
+const loopLR = (id, name, ref, dy) => [{ id: id + 'L', name, s: 'L', ref, dy, side: 'L' }, { id: id + 'R', name, s: 'R', ref, dy, side: 'R' }];
+
+T.halsKreuz = {
+  name: 'Halsband-Kreuz', group: 'Vorbilder', hint: 'breites Halsband, Halsträger, Ring-X, Doppelband',
+  loops: [COLLAR, { id: 'ub1', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: 0 }, { id: 'ub2', name: 'Unterbrustband unten', s: 'T', ref: 'yUB', dy: -3.5 }],
+  nodes: [ring('cL', { loop: 'col', th: 45 }), ring('cR', { loop: 'col', th: -45 }), buckle('cB', { loop: 'col', th: 180 }),
+    ring('oL', { s: 'T', th: 52, ref: 'yB', dy: 10 }), ring('oR', { s: 'T', th: -52, ref: 'yB', dy: 10 }),
+    ring('x', { s: 'T', th: 0, ref: 'yUB', dy: 3 }),
+    ring('sL', { loop: 'ub1', th: 82 }), ring('sR', { loop: 'ub1', th: -82 }), ring('vL', { loop: 'ub2', th: 38 }), ring('vR', { loop: 'ub2', th: -38 }),
+    buckle('b1', { loop: 'ub1', th: 180 }), buckle('b2', { loop: 'ub2', th: 180 }),
+    ring('s2L', { loop: 'ub2', th: 82 }), ring('s2R', { loop: 'ub2', th: -82 })],
+  straps: [...pair('Halsträger', 'c', 'o'), ...pair('Brustriemen innen', 'o', 'x').map((q) => ({ ...q, b: 'x' })), ...pair('Seitenriemen', 'o', 's'),
+    ...pair('Kreuz unten', 'x', 'v').map((q) => ({ ...q, a: 'x' })), ...pair('Seitensteg', 's', 's2')],
+};
+T.rueckenX = {
+  name: 'Rücken-X-Träger', group: 'Vorbilder', hint: 'breite Träger, X auf dem Rücken, vorn zum tiefen Ring',
+  loops: [],
+  nodes: [ring('bk', { s: 'T', th: 180, ref: 'yS', dy: -5 }), ring('fL', { s: 'T', th: 35, ref: 'yA', dy: 4 }), ring('fR', { s: 'T', th: -35, ref: 'yA', dy: 4 }),
+    ring('lo', { s: 'T', th: 0, ref: 'yC', dy: 4 })],
+  straps: [...pair('Schulterträger', 'f', 'bk', { via: (sd) => [SH(sd)] }).map((q) => ({ ...q, b: 'bk' })),
+    ...pair('Seitenriemen', 'f', 'bk', { via: (sd) => [UA(sd)] }).map((q) => ({ ...q, b: 'bk' })),
+    ...pair('Frontträger', 'f', 'lo').map((q) => ({ ...q, b: 'lo' }))],
+};
+T.herzring = {
+  name: 'Herzring-Body', group: 'Vorbilder', hint: 'Neckholder-X, Brustrahmen, Unterbrust- und Taillenband, Strumpfbänder, Kette',
+  loops: [COLLAR, { id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1 }, { id: 'wb', name: 'Taillenband', s: 'T', ref: 'yW', dy: 0 }, ...loopLR('lg', 'Strumpfband', 'yC', -14)],
+  nodes: [ring('cL', { loop: 'col', th: 30 }), ring('cR', { loop: 'col', th: -30 }), buckle('cB', { loop: 'col', th: 180 }),
+    ring('btL', { s: 'T', bx: 1.6, ref: 'yB', dy: 7 }), ring('btR', { s: 'T', bx: -1.6, ref: 'yB', dy: 7 }), ring('bc', { s: 'T', th: 0, ref: 'yB', dy: 0 }),
+    ring('usL', { loop: 'ubb', th: 75 }), ring('usR', { loop: 'ubb', th: -75 }), ring('uc', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
+    ring('wF', { loop: 'wb', th: 0 }), ring('wL', { loop: 'wb', th: 75 }), ring('wR', { loop: 'wb', th: -75 }), buckle('wB', { loop: 'wb', th: 180 }),
+    buckle('gL', { loop: 'lgL', th: 90 }), buckle('gR', { loop: 'lgR', th: -90 })],
+  straps: [{ name: 'Neckholder-X', a: 'cL', b: 'btR', side: 'R' }, { name: 'Neckholder-X', a: 'cR', b: 'btL', side: 'L' },
+    ...pair('Brustrahmen außen', 'bt', 'us'), ...pair('Brustrahmen innen', 'bt', 'bc').map((q) => ({ ...q, b: 'bc' })),
+    { name: 'Mittelsteg', a: 'bc', b: 'uc' }, { name: 'Bauchsteg', a: 'uc', b: 'wF' }, ...pair('Seitensteg', 'us', 'w'),
+    { name: 'Zierkette', a: 'wL', b: 'wR', chain: true, via: [{ s: 'T', th: 0, ref: 'yW', dy: -6 }] }],
+};
+T.schleife = {
+  name: 'Schleifen-Body', group: 'Vorbilder', hint: 'Halsband, Mittelsteg, Taillenband, V zu den Beinschlaufen',
+  loops: [COLLAR, { id: 'wb', name: 'Taillenband', s: 'T', ref: 'yW', dy: -2 }, ...loopLR('lg', 'Beinschlaufe', 'yC', -5)],
+  nodes: [ring('cF', { loop: 'col', th: 0 }), buckle('cB', { loop: 'col', th: 180 }), ring('wF', { loop: 'wb', th: 0 }), buckle('wB', { loop: 'wb', th: 180 }),
+    ring('gL', { loop: 'lgL', th: -20 }), ring('gR', { loop: 'lgR', th: 20 }), buckle('gbL', { loop: 'lgL', th: 100 }), buckle('gbR', { loop: 'lgR', th: -100 })],
+  straps: [{ name: 'Mittelsteg', a: 'cF', b: 'wF', via: [{ s: 'T', th: 0, ref: 'yB', dy: 0 }] }, { name: 'Beinsteg', a: 'wF', b: 'gL', side: 'L' }, { name: 'Beinsteg', a: 'wF', b: 'gR', side: 'R' }],
+};
+T.oring = {
+  name: 'O-Ring-Body', group: 'Vorbilder', hint: 'Neckholder-V zum Brustring, offene Cups, Taille, Strumpfbänder',
+  loops: [COLLAR, { id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1 }, { id: 'wb', name: 'Taillenband', s: 'T', ref: 'yW', dy: 0 }, ...loopLR('lg', 'Strumpfband', 'yC', -14)],
+  nodes: [ring('cL', { loop: 'col', th: 25 }), ring('cR', { loop: 'col', th: -25 }), buckle('cB', { loop: 'col', th: 180 }),
+    ring('sc', { s: 'T', th: 0, ref: 'yB', dy: 1 }), ring('bsL', { loop: 'ubb', th: 70 }), ring('bsR', { loop: 'ubb', th: -70 }), ring('uc', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
+    ring('wF', { loop: 'wb', th: 0 }), ring('wL', { loop: 'wb', th: 60 }), ring('wR', { loop: 'wb', th: -60 }), buckle('wB', { loop: 'wb', th: 180 }),
+    ring('gL', { loop: 'lgL', th: 30 }), ring('gR', { loop: 'lgR', th: -30 }), buckle('gbL', { loop: 'lgL', th: 120 }), buckle('gbR', { loop: 'lgR', th: -120 })],
+  straps: [...pair('Neckholder', 'c', 'sc').map((q) => ({ ...q, b: 'sc' })),
+    ...pair('Cup-Rahmen oben', 'sc', 'bs', { via: (sd) => [{ s: 'T', bx: sd * 1.1, ref: 'yB', dy: 8 }] }).map((q) => ({ ...q, a: 'sc' })),
+    { name: 'Mittelsteg', a: 'sc', b: 'uc' }, { name: 'Bauchsteg', a: 'uc', b: 'wF' }, ...pair('Strapsband', 'w', 'g')],
+};
+T.yGurt = {
+  name: 'Y-Brustgurt', group: 'Vorbilder', hint: 'Y vorn und hinten, Brustgurt mit Schnalle',
+  loops: [{ id: 'cb', name: 'Brustgurt', s: 'T', ref: 'yUB', dy: 2 }],
+  nodes: [ring('fr', { s: 'T', th: 0, ref: 'yA', dy: 6 }), ring('bk', { s: 'T', th: 180, ref: 'yA', dy: 4 }),
+    ring('cF', { loop: 'cb', th: 0 }), ring('cK', { loop: 'cb', th: 180 }), buckle('cS', { loop: 'cb', th: -95 })],
+  straps: [{ name: 'Schulterträger', a: 'fr', b: 'bk', via: [SH(1)], side: 'L' }, { name: 'Schulterträger', a: 'fr', b: 'bk', via: [SH(-1)], side: 'R' },
+    { name: 'Steg vorn', a: 'fr', b: 'cF' }, { name: 'Steg hinten', a: 'bk', b: 'cK' }],
+};
+T.kettenY = {
+  name: 'Ketten-Y', group: 'Vorbilder', hint: 'Schulterträger mit Kettenverbindung, Steg, X auf dem Rücken',
+  loops: [{ id: 'cb', name: 'Brustgurt', s: 'T', ref: 'yUB', dy: 0 }],
+  nodes: [ring('uL', { s: 'T', th: 28, ref: 'yA', dy: 7 }), ring('uR', { s: 'T', th: -28, ref: 'yA', dy: 7 }), ring('cr', { s: 'T', th: 0, ref: 'yA', dy: 2 }),
+    ring('cF', { loop: 'cb', th: 0 }), ring('kL', { loop: 'cb', th: -150 }), ring('kR', { loop: 'cb', th: 150 }), buckle('cS', { loop: 'cb', th: 40 })],
+  straps: [{ name: 'Schulterträger (hinten gekreuzt)', a: 'uL', b: 'kL', via: [SH(1)], side: 'L' }, { name: 'Schulterträger (hinten gekreuzt)', a: 'uR', b: 'kR', via: [SH(-1)], side: 'R' },
+    ...pair('Kette', 'u', 'cr', { chain: true }).map((q) => ({ ...q, b: 'cr' })), { name: 'Steg vorn', a: 'cr', b: 'cF' }],
+};
+T.kettenSchmuck = {
+  name: 'Ketten-Brustschmuck', group: 'Vorbilder', hint: 'Lederträger über die Schultern, gekreuzte Ketten',
+  loops: [],
+  nodes: [ring('fL', { s: 'T', th: 38, ref: 'yA', dy: 0 }), ring('fR', { s: 'T', th: -38, ref: 'yA', dy: 0 }), ring('bL', { s: 'T', th: 145, ref: 'yA', dy: 0 }), ring('bR', { s: 'T', th: -145, ref: 'yA', dy: 0 })],
+  straps: [...pair('Schulterträger', 'f', 'b', { via: (sd) => [SH(sd)] }),
+    { name: 'Kette vorn gekreuzt', a: 'fL', b: 'bR', chain: true, via: [{ s: 'T', th: -20, ref: 'yUB', dy: 0 }, UA(-1, -6)] },
+    { name: 'Kette vorn gekreuzt', a: 'fR', b: 'bL', chain: true, via: [{ s: 'T', th: 20, ref: 'yUB', dy: 0 }, UA(1, -6)] }],
+};
+T.offen = {
+  name: 'Offener Body', group: 'Vorbilder', hint: 'Träger, Brust-X, Cup-Rahmen, Mittelsteg, tiefer Hüftgurt, Schrittring',
+  loops: [{ id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1 }, { id: 'hb', name: 'Hüftgurt', s: 'T', ref: 'yH', dy: 5 }],
+  nodes: [ring('btL', { s: 'T', bx: 1.4, ref: 'yB', dy: 8 }), ring('btR', { s: 'T', bx: -1.4, ref: 'yB', dy: 8 }), ring('x', { s: 'T', th: 0, ref: 'yB', dy: -2 }),
+    ring('usL', { loop: 'ubb', th: 80 }), ring('usR', { loop: 'ubb', th: -80 }), ring('ubL', { loop: 'ubb', th: 145 }), ring('ubR', { loop: 'ubb', th: -145 }), ring('uc', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
+    ring('hF', { loop: 'hb', th: 0 }), ring('hL', { loop: 'hb', th: 140 }), ring('hR', { loop: 'hb', th: -140 }), buckle('hB', { loop: 'hb', th: 180 }),
+    ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 3 })],
+  straps: [...pair('Träger', 'bt', 'ub', { via: (sd) => [SH(sd)] }), ...pair('Brust-X', 'bt', 'x').map((q) => ({ ...q, b: 'x' })), ...pair('Cup-Rahmen', 'bt', 'us'),
+    { name: 'Mittelsteg', a: 'x', b: 'uc' }, { name: 'Bauchsteg', a: 'uc', b: 'hF' }, { name: 'Schrittsteg', a: 'hF', b: 'cr' }, ...pair('Schrittriemen', 'cr', 'h').map((q) => ({ ...q, a: 'cr' }))],
+};
+T.doppelsteg = JSON.parse(JSON.stringify(T.offen));
+Object.assign(T.doppelsteg, { name: 'Doppelsteg-Body', hint: 'wie Offener Body, doppelter Mittelsteg, zweiter Hüftgurt' });
+T.doppelsteg.loops.push({ id: 'hb2', name: 'Hüftgurt unten', s: 'T', ref: 'yH', dy: 1 });
+T.doppelsteg.nodes = T.doppelsteg.nodes.filter((n) => n.id !== 'uc' && n.id !== 'hF').concat([ring('ucL', { loop: 'ubb', th: 10 }), ring('ucR', { loop: 'ubb', th: -10 }), ring('hFL', { loop: 'hb', th: 10 }), ring('hFR', { loop: 'hb', th: -10 }), ring('h2L', { loop: 'hb2', th: 90 }), ring('h2R', { loop: 'hb2', th: -90 }), buckle('h2B', { loop: 'hb2', th: 180 })]);
+T.doppelsteg.straps = T.doppelsteg.straps.filter((q) => !['Mittelsteg', 'Bauchsteg', 'Schrittsteg'].includes(q.name)).concat([
+  { name: 'Mittelsteg', a: 'x', b: 'ucL', side: 'L' }, { name: 'Mittelsteg', a: 'x', b: 'ucR', side: 'R' }, ...pair('Bauchsteg', 'uc', 'hF'), ...pair('Schrittsteg', 'hF', 'cr').map((q) => ({ ...q, b: 'cr' }))]);
+T.kaefig = {
+  name: 'Käfig-Neckholder', group: 'Vorbilder', hint: 'Halsband mit Käfigriemen zum Brustband, gekreuzter Doppelgurt',
+  loops: [COLLAR, { id: 'tb', name: 'Brustansatzband', s: 'T', ref: 'yB', dy: 6 }, { id: 'w1', name: 'Taillengurt oben', s: 'T', ref: 'yW', dy: 1 }, { id: 'w2', name: 'Taillengurt unten', s: 'T', ref: 'yW', dy: -5 }],
+  nodes: [ring('c0', { loop: 'col', th: 0 }), ring('c1L', { loop: 'col', th: 40 }), ring('c1R', { loop: 'col', th: -40 }), ring('c2L', { loop: 'col', th: 80 }), ring('c2R', { loop: 'col', th: -80 }), buckle('cB', { loop: 'col', th: 180 }),
+    ring('t0', { loop: 'tb', th: 0 }), ring('t1L', { loop: 'tb', th: 28 }), ring('t1R', { loop: 'tb', th: -28 }), ring('t2L', { loop: 'tb', th: 62 }), ring('t2R', { loop: 'tb', th: -62 }), buckle('tB', { loop: 'tb', th: 180 }),
+    ring('a1L', { loop: 'w1', th: 50 }), ring('a1R', { loop: 'w1', th: -50 }), buckle('w1B', { loop: 'w1', th: 180 }), ring('a2L', { loop: 'w2', th: 15 }), ring('a2R', { loop: 'w2', th: -15 }), buckle('w2B', { loop: 'w2', th: 180 })],
+  straps: [{ name: 'Käfigsteg Mitte', a: 'c0', b: 't0' }, ...pair('Käfigsteg innen', 'c1', 't1'), ...pair('Käfigsteg außen', 'c2', 't2'),
+    { name: 'Gurtkreuz', a: 'a1L', b: 'a2R', side: 'R' }, { name: 'Gurtkreuz', a: 'a1R', b: 'a2L', side: 'L' }],
+};
 const TEMPLATES = T;
 
 const DEFAULT_SET = { width: 20, thick: 3, ringD: 25, wire: 4, fold: 3, buckleLen: 3, holes: 5, holeGap: 2, tip: 4, ease: 1.5, fit: 0, rivets: 2, waste: 10 };
@@ -369,8 +478,13 @@ function solve(body, tpl, set, over) {
   // Verbindungsriemen
   tpl.straps.forEach((st, i) => {
     const A = nodes[st.a], B = nodes[st.b];
-    const via = (st.via || []).map((v) => { const y = levelY(body, v.ref, v.dy); const th = v.th * DEG; return { s: v.s, th, y, p: surfPoint(body, v.s, th, y, off) }; });
+    const via = (st.via || []).map((v) => { const y = levelY(body, v.ref, v.dy); const th = v.bx ? thetaForX(body, v.bx * body.m.bpDist / 2, y) : v.th * DEG; return { s: v.s, th, y, p: surfPoint(body, v.s, th, y, off) }; });
     const tp = tautPath(body, [A, ...via, B], off);
+    if (st.chain) { // Kette: Ende sitzt mit Karabiner/Öse am Ring, keine Lederzugaben
+      const eC = { minus: ringR, plus: 0, rivet: 0, label: 'Karabiner' };
+      addPiece(st.name, st.side, tp.pts, tp.len, eC, eC, 0, 's' + i); pieces[pieces.length - 1].chain = true; drawn[drawn.length - 1].chain = true;
+      return;
+    }
     const fit = tp.len * set.fit / 100;
     addPiece(st.name, st.side, tp.pts, tp.len, endAllow(A.type, 'frame'), endAllow(B.type, 'frame'), fit, 's' + i);
   });
@@ -398,15 +512,17 @@ function solve(body, tpl, set, over) {
   const rings = nodeList.filter((n) => n.type === 'ring').length;
   const buckles = nodeList.filter((n) => n.type === 'buckle').length;
   const rivets = pieces.reduce((s, p) => s + p.rivets, 0);
-  const total = pieces.reduce((s, p) => s + p.cut, 0);
-  return { pieces, drawn, nodes: nodeList, loops, rings, buckles, rivets, keepers: buckles, total, totalWaste: total * (1 + set.waste / 100), area: total * set.width / 10, set };
+  const total = pieces.reduce((s, p) => s + (p.chain ? 0 : p.cut), 0);
+  const chain = pieces.reduce((s, p) => s + (p.chain ? p.cut : 0), 0);
+  const carabiners = pieces.filter((p) => p.chain).length * 2;
+  return { pieces, drawn, nodes: nodeList, loops, rings, buckles, rivets, keepers: buckles, total, chain, carabiners, totalWaste: total * (1 + set.waste / 100), area: total * set.width / 10, set };
 }
 
 // Gleiche linke/rechte Teile zusammenfassen
 function groupPieces(pieces) {
   const out = [];
   for (const p of pieces) {
-    const g = out.find((q) => q.name === p.name && Math.abs(q.cut - p.cut) < 0.3);
+    const g = out.find((q) => q.name === p.name && !!q.chain === !!p.chain && Math.abs(q.cut - p.cut) < 0.3);
     if (g) { g.qty++; g.keys.push(p.key); } else out.push({ ...p, qty: 1, keys: [p.key] });
   }
   return out;
