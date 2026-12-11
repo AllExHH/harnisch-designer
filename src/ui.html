@@ -45,6 +45,8 @@ main{padding:18px clamp(14px,2vw,28px) 40px;display:flex;flex-direction:column;g
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
 .ov{position:absolute;left:12px;bottom:10px;right:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;pointer-events:none;font-size:12px;color:var(--mut)}
 .ov .seg{pointer-events:auto}.ov button{min-height:34px;padding:4px 10px;font-size:13px;background:var(--sf)}
+.edtools{position:absolute;left:12px;top:10px}.edtools button{min-height:34px;padding:4px 10px;font-size:13px;background:var(--sf)}
+.edit{position:absolute;left:12px;top:54px;width:230px;background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;display:grid;gap:6px;max-height:calc(100% - 110px);overflow:auto}.edit p{margin:0;color:var(--mut)}.edit .ef{display:flex;gap:6px;align-items:center;justify-content:space-between}.edit input[type=number]{width:70px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--sf2);color:var(--ink);text-align:right}.edit input[type=text],.edit select{width:130px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--sf2);color:var(--ink)}.edit button{min-height:30px;padding:3px 8px;font-size:12.5px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .tile{background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .tile .k{font-size:12px;color:var(--mut)}.tile .v{font-size:26px;font-weight:600;line-height:1.2;white-space:nowrap}.tile .n{font-size:12px;color:var(--mut)}
@@ -91,8 +93,10 @@ textarea{width:100%;min-height:90px;font:12px ui-monospace,monospace;background:
 </aside>
 <main>
   <div class="bar" id="tpls"></div>
-  <div class="sub" style="margin:-6px 0 0">Ziehen: drehen · Mausrad: zoomen · Ring anfassen: verschieben · Ring mit Umschalt-Taste ziehen: ganzen Gurt in der Höhe verschieben</div>
+  <div class="sub" style="margin:-6px 0 0">Ziehen: drehen · Mausrad: zoomen · Ring anfassen: verschieben · Ring mit Umschalt-Taste ziehen: ganzen Gurt in der Höhe verschieben · Anklicken: bearbeiten</div>
   <div class="stage" id="stage"><div class="loading" id="loading">3D-Ansicht wird geladen …</div>
+    <div class="edtools seg"><button data-mode="move" class="on">Verschieben</button><button data-mode="insert">Ring einfügen</button><button data-mode="connect">Riemen ziehen</button></div>
+    <div class="edit" id="edit"></div>
     <div class="ov"><span id="hint" hidden>Ziehen: drehen · Mausrad: zoomen · Ring anfassen: verschieben · mit Umschalt-Taste: ganzen Gurt in der Höhe verschieben</span>
       <div class="seg"><button data-v="0">Vorne</button><button data-v="90">Seite</button><button data-v="180">Hinten</button><button id="sym" class="on">Symmetrisch</button><button id="reset">Ringe zurücksetzen</button></div></div>
   </div>
@@ -147,7 +151,7 @@ function renderForms() {
     MAT.map(([k, l, u, a, b, st]) => fld('s_' + k, l + ` (${u})`, '', S.set[k], u, a, b, st)).join('');
   for (const b of document.querySelectorAll('[data-p]')) b.classList.toggle('on', b.dataset.p === S.sex);
   for (const b of document.querySelectorAll('[data-mo]')) b.classList.toggle('on', b.dataset.mo === S.model);
-  const tb = (list) => list.map(([k, t]) => `<button class="tpl ${S.tpl === k ? 'on' : ''}" data-t="${k}" title="${esc(t.hint)}">${esc(t.name)}</button>`).join('');
+  const tb = (list) => list.map(([k, t]) => `<button class="tpl ${S.tpl === k ? 'on' : ''}" data-t="${k}" title="${esc(t.hint)}">${esc(t.name)}${S.custom && S.custom[k] ? ' ✎' : ''}</button>`).join('');
   const all = Object.entries(TEMPLATES);
   $('tpls').innerHTML = Object.entries(CATS).map(([c, cn]) => `<div class="tg">${cn}</div>${tb(all.filter(([, t]) => t.cat === c))}`).join('') + `<div class="tg tgh">${esc(TEMPLATES[S.tpl].name)}: ${esc(TEMPLATES[S.tpl].hint)}</div>`;
 }
@@ -163,11 +167,11 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.p) { S.sex = b.dataset.p; S.m = { ...PRESETS[b.dataset.p] }; renderForms(); schedule(true, true); }
   else if (b.dataset.mo) { S.model = b.dataset.mo; renderForms(); schedule(true, true); }
-  else if (b.dataset.t) { S.tpl = b.dataset.t; renderForms(); schedule(false); }
+  else if (b.dataset.t) { S.tpl = b.dataset.t; SEL = null; PEND = null; renderForms(); schedule(false); }
   else if (b.dataset.c) { S.set.color = b.dataset.c; renderForms(); schedule(false); }
   else if (b.dataset.v != null) { V.ry = +b.dataset.v * Math.PI / 180; V.rx = 0.08; camUpdate(); }
 });
-$('sym').onclick = () => { S.nosym = !S.nosym; $('sym').classList.toggle('on', !S.nosym); save(); };
+$('sym').onclick = () => { S.nosym = !S.nosym; $('sym').classList.toggle('on', !S.nosym); save(); renderEdit(); };
 $('sym').classList.toggle('on', !S.nosym);
 $('reset').onclick = () => { S.over[S.tpl] = {}; schedule(false); toast('Ringe der Vorlage zurückgesetzt'); };
 $('cpProj').onclick = () => copy(JSON.stringify({ app: 'harnisch-designer', v: 1, ...S }, null, 1), 'Projekt in die Zwischenablage kopiert');
@@ -200,7 +204,7 @@ function compute() {
     $('modelInfo').textContent = mesh ? 'Körper aus dem freien MakeHuman-Modell, an deine Maße angepasst.' : (S.model === 'mesh' ? 'Realistisches Modell wird geladen …' : 'Vereinfachte Schneiderpuppe, trifft die Umfänge exakt.');
     if (window.THREE) buildBodyMesh();
   }
-  const tpl = TEMPLATES[S.tpl];
+  const tpl = curTpl();
   R = solve(body, tpl, S.set, S.over[S.tpl]);
   G = groupPieces(R.pieces);
   renderTables(); save();
@@ -241,7 +245,7 @@ function setHover(keys) {
 }
 
 // --- 3D ---
-let renderer, scene, camera, bodyGrp, harnGrp, strapMeshes = [], nodeMeshes = [], bodyMeshes = [];
+let nodeObjs = {}, renderer, scene, camera, bodyGrp, harnGrp, strapMeshes = [], nodeMeshes = [], bodyMeshes = [];
 const V = { ry: 0.35, rx: 0.12, dist: 215 };
 function init3D() {
   const st = $('stage');
@@ -449,7 +453,7 @@ function tangentAt(nid) { // Riemenrichtung am Knoten (aus dem ersten angeschlos
   return [1, 0, 0];
 }
 function buildHarness() {
-  if (!harnGrp) return; clear(harnGrp); strapMeshes = []; nodeMeshes = [];
+  if (!harnGrp) return; clear(harnGrp); strapMeshes = []; nodeMeshes = []; nodeObjs = {};
   makeMats();
   const set = R.set, th = set.thick / 10, CH = CHAINS[set.chainType] || CHAINS.anker, N = {};
   for (const n of R.nodes) N[n.id] = n;
@@ -535,38 +539,167 @@ function buildHarness() {
       const tb = new THREE.Mesh(cached('clipt', () => new THREE.SphereGeometry(0.45, 14, 10)), MATS.tab); tb.scale.set(1, 1.2, 0.45); tb.position.set(0, -1.6, 0.1); g.add(tb);
       let x = v3.norm(v3.cross([0, 1, 0], nm)); obj = g; g.matrixAutoUpdate = false; g.matrix.copy(basis(x, v3.cross(nm, x), nm)).setPosition(...p);
     }
-    if (obj) add(obj);
+    if (obj) { add(obj); nodeObjs[n.id] = obj; }
     const pk = new THREE.Mesh(cached('pick', () => new THREE.SphereGeometry(1, 8, 6)), new THREE.MeshBasicMaterial({ visible: false }));
     pk.scale.setScalar(Math.max(1, n.R || 0)); pk.position.set(...p); pk.userData.node = n.id; harnGrp.add(pk); nodeMeshes.push(pk);
   }
   paintStraps();
 }
 const RINGS_UI = ['ring', 'dring', 'heart'];
-function paintStraps() { for (const m of strapMeshes) { const hi = !!hover && hover.includes(m.userData.key); if (m.userData.hi !== hi) { m.material = m.userData.chain ? (hi ? MATS.hiMetal : MATS.metal) : (hi ? MATS.hiStrap : MATS.strap); m.userData.hi = hi; } } draw(); }
+function paintStraps() {
+  for (const [id, o] of Object.entries(nodeObjs)) { const on = (SEL && SEL.kind === 'node' && SEL.id === id) || PEND === id; o.traverse((x) => { if (x.isMesh && (x.material === MATS.metal || x.material === MATS.hiMetal)) x.material = on ? MATS.hiMetal : MATS.metal; }); }
+  for (const m of strapMeshes) { const hi = (!!hover && hover.includes(m.userData.key)) || (!!SEL && SEL.key === m.userData.key); if (m.userData.hi !== hi) { m.material = m.userData.chain ? (hi ? MATS.hiMetal : MATS.metal) : (hi ? MATS.hiStrap : MATS.strap); m.userData.hi = hi; } } draw(); }
 // --- Maus: drehen, zoomen, Ringe ziehen ---
 function bindPointer(cv) {
   const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
-  let drag = null;
+  let drag = null, down = null;
   const pick = (e, list) => { const r = cv.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mv, camera); return ray.intersectObjects(list, false)[0]; };
   cv.addEventListener('pointerdown', (e) => {
-    cv.setPointerCapture(e.pointerId);
-    const h = pick(e, nodeMeshes);
+    cv.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY };
+    const h = MODE === 'move' && pick(e, nodeMeshes);
     drag = h ? { node: h.object.userData.node, shift: e.shiftKey } : { orbit: true, x: e.clientX, y: e.clientY };
     cv.style.cursor = 'grabbing';
   });
   cv.addEventListener('pointermove', (e) => {
-    if (!drag) { const h = pick(e, nodeMeshes.concat(strapMeshes)); cv.style.cursor = h ? (h.object.userData.node ? 'move' : 'pointer') : 'grab'; const k = h && h.object.userData.key; if ((k || null) !== (hover && hover.length === 1 ? hover[0] : null)) setHover(k ? [k] : null); return; }
+    if (!drag) { const h = pick(e, nodeMeshes.concat(strapMeshes)); cv.style.cursor = h ? (h.object.userData.node ? (MODE === 'move' ? 'move' : 'pointer') : (MODE === 'insert' ? 'copy' : 'pointer')) : (MODE === 'insert' ? 'crosshair' : 'grab'); const k = h && h.object.userData.key; if ((k || null) !== (hover && hover.length === 1 ? hover[0] : null)) setHover(k ? [k] : null); return; }
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) return;
     if (drag.orbit) { V.ry -= (e.clientX - drag.x) * 0.008; V.rx = clamp(V.rx + (e.clientY - drag.y) * 0.006, -0.6, 1.0); drag.x = e.clientX; drag.y = e.clientY; camUpdate(); return; }
     const h = pick(e, bodyMeshes); if (!h) return;
-    moveNode(drag.node, [h.point.x, h.point.y, h.point.z], drag.shift);
+    drag.moved = true; moveNode(drag.node, [h.point.x, h.point.y, h.point.z], drag.shift);
   });
-  const up = () => { if (drag && !drag.orbit) save(); drag = null; cv.style.cursor = 'grab'; };
+  const up = (e) => {
+    const click = down && e && e.type === 'pointerup' && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5;
+    if (drag && !drag.orbit && drag.moved) save();
+    drag = null; down = null; cv.style.cursor = 'grab';
+    if (!click) return;
+    const hn = pick(e, nodeMeshes); if (hn) return clickNode(hn.object.userData.node);
+    const hs = pick(e, strapMeshes); if (hs) return clickStrap(hs.object.userData.key, [hs.point.x, hs.point.y, hs.point.z]);
+    const hb = pick(e, bodyMeshes); if (hb && MODE === 'insert') return addFreeRing([hb.point.x, hb.point.y, hb.point.z]);
+    SEL = null; PEND = null; renderEdit(); paintStraps();
+  };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', (e) => { e.preventDefault(); V.dist = clamp(V.dist * (1 + Math.sign(e.deltaY) * 0.08), 60, 400); camUpdate(); }, { passive: false });
 }
+// --- Bearbeiten: Ringe und Riemen selbst setzen ---
+let SEL = null, PEND = null, MODE = 'move', uid = 0;
+const newId = (p) => p + Date.now().toString(36).slice(-4) + (uid++);
+function curTpl() { return (S.custom && S.custom[S.tpl]) || TEMPLATES[S.tpl]; }
+function editable() { // erste Änderung: Vorlage als eigene Kopie ablegen
+  S.custom = S.custom || {};
+  if (!S.custom[S.tpl]) { const t = JSON.parse(JSON.stringify(TEMPLATES[S.tpl])); t.straps.forEach((st, i) => { st.id = 's' + i; }); S.custom[S.tpl] = t; }
+  return S.custom[S.tpl];
+}
+const symIds = (id, list) => { const m = mirrorId(id); return !S.nosym && m && list.find((x) => x.id === m) ? [id, m] : [id]; };
+function changed(msg) { save(); renderForms(); schedule(false); if (msg) toast(msg); setTimeout(renderEdit, 0); }
+function nodeFromPoint(p) {
+  const T = body.surfs.T;
+  if (p[1] < T.ymin + 0.3) { const s = p[0] >= 0 ? 'L' : 'R', c = body.surfs[s].c(p[1]); return { s, th: Math.atan2(p[0] - c[0], p[2] - c[1]) / DEG, ref: 'yW', dy: p[1] - body.L.yW }; }
+  const y = clamp(p[1], T.ymin + 0.3, T.ymax - 0.3), c = T.c(y);
+  return { s: 'T', th: Math.atan2(p[0] - c[0], p[2] - c[1]) / DEG, ref: 'yW', dy: y - body.L.yW };
+}
+function clickNode(id) {
+  if (MODE === 'connect') {
+    if (PEND && PEND !== id) { const t = editable(), k = newId('u'); t.straps.push({ id: k, name: 'Eigener Riemen', a: PEND, b: id }); PEND = null; SEL = { kind: 'strap', key: k }; return changed('Riemen gezogen'); }
+    PEND = id; SEL = { kind: 'node', id }; renderEdit(); paintStraps(); return;
+  }
+  SEL = { kind: 'node', id }; renderEdit(); paintStraps();
+}
+function clickStrap(key, p) {
+  if (MODE === 'insert') return insertRing(key, p);
+  SEL = { kind: 'strap', key, p }; renderEdit(); paintStraps();
+}
+function addFreeRing(p) {
+  const t = editable(), id = newId('r'); t.nodes.push({ id, type: 'ring', ...nodeFromPoint(p) });
+  SEL = { kind: 'node', id }; changed('Ring gesetzt: jetzt mit „Riemen ziehen“ verbinden');
+}
+function insertRing(key, p) {
+  const t = editable(), id = newId('r');
+  if (key.includes(':')) { // Gurt: Ring sitzt auf dem Gurt
+    const L = t.loops.find((l) => l.id === key.split(':')[0]), y = R.loops[L.id].y, c = body.surfs[L.s].c(y);
+    t.nodes.push({ id, type: 'ring', loop: L.id, th: Math.atan2(p[0] - c[0], p[2] - c[1]) / DEG });
+  } else { // Riemen teilen, Zwischenpunkte auf die passende Hälfte verteilen
+    const st = t.straps.find((x) => x.id === key); if (!st) return;
+    const d = R.drawn.find((x) => x.key === key), near = (q) => { let bi = 0, bd = Infinity; d.pts.forEach((pt, i) => { const dd = v3.len(v3.sub(pt, q)); if (dd < bd) { bd = dd; bi = i; } }); return bi; };
+    const cut = near(p), via = st.via || [];
+    const vp = (v) => { if (v.crotch) { const T = body.surfs.T, c = T.c(T.ymin); return [c[0], T.ymin, c[1] + v.z]; } const y = levelY(body, v.ref, v.dy), th = v.bx ? thetaForX(body, v.bx * body.m.bpDist / 2, y) : v.th * DEG; return surfPoint(body, v.s, th, y); };
+    const A = via.filter((v) => near(vp(v)) < cut), B = via.filter((v) => near(vp(v)) >= cut);
+    t.nodes.push({ id, type: 'ring', ...nodeFromPoint(d.pts[cut]) });
+    const i = t.straps.indexOf(st);
+    t.straps.splice(i, 1, { ...st, id: newId('u'), b: id, via: A }, { ...st, id: newId('u'), a: id, via: B });
+  }
+  SEL = { kind: 'node', id }; changed('Ring eingefügt');
+}
+function delNode(id) {
+  const t = editable(), ids = symIds(id, t.nodes);
+  t.nodes = t.nodes.filter((n) => !ids.includes(n.id)); t.straps = t.straps.filter((st) => !ids.includes(st.a) && !ids.includes(st.b));
+  t.loops = t.loops.filter((l) => l.ghost || t.nodes.some((n) => n.loop === l.id));
+  SEL = null; changed(ids.length > 1 ? 'Ring und Gegenstück gelöscht' : 'Ring gelöscht');
+}
+function delStrap(key) {
+  const t = editable();
+  if (key.includes(':')) { const ids = symIds(key.split(':')[0], t.loops); const gone = t.nodes.filter((n) => ids.includes(n.loop)).map((n) => n.id);
+    t.loops = t.loops.filter((l) => !ids.includes(l.id)); t.nodes = t.nodes.filter((n) => !gone.includes(n.id)); t.straps = t.straps.filter((st) => !gone.includes(st.a) && !gone.includes(st.b)); }
+  else { const st = t.straps.find((x) => x.id === key); const twin = !S.nosym && st && st.side && t.straps.find((x) => x !== st && x.name === st.name && x.side && x.side !== st.side && x.a === mirrorId(st.a) && x.b === mirrorId(st.b));
+    t.straps = t.straps.filter((x) => x !== st && x !== twin); }
+  SEL = null; changed('gelöscht');
+}
+function setNode(id, f) { const t = editable(); for (const k of symIds(id, t.nodes)) Object.assign(t.nodes.find((n) => n.id === k), f); changed(); }
+function setStrap(key, f) {
+  const t = editable();
+  if (key.includes(':')) { for (const k of symIds(key.split(':')[0], t.loops)) Object.assign(t.loops.find((l) => l.id === k), f); }
+  else { const st = t.straps.find((x) => x.id === key); if (!st) return; const twin = !S.nosym && st.side && t.straps.find((x) => x !== st && x.name === st.name && x.side && x.side !== st.side && x.a === mirrorId(st.a) && x.b === mirrorId(st.b)); Object.assign(st, f); if (twin) Object.assign(twin, f); }
+  changed();
+}
+const TYPES = [['ring', 'O-Ring'], ['dring', 'D-Ring'], ['heart', 'Herzring'], ['buckle', 'Schnalle'], ['rivet', 'Nietkreuzung'], ['clip', 'Strapshalter'], ['end', 'freies Ende']];
+function renderEdit() {
+  const el = $('edit'); if (!el) return;
+  for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === MODE);
+  const t = curTpl(), custom = S.custom && S.custom[S.tpl];
+  const foot = custom ? `<button data-ed="resetTpl">Vorlage zurücksetzen</button>` : '';
+  const num = (k, label, v, unit, min, max, step) => `<label class="ef">${label}<input type="number" data-ek="${k}" value="${v}" min="${min}" max="${max}" step="${step}"> ${unit}</label>`;
+  let h = '';
+  if (MODE === 'connect' && !PEND) h = '<b>Riemen ziehen</b><p>Ersten Ring anklicken, dann den zweiten.</p>';
+  else if (MODE === 'connect') h = '<b>Riemen ziehen</b><p>Jetzt den zweiten Ring anklicken.</p>';
+  else if (MODE === 'insert') h = '<b>Ring einfügen</b><p>Auf einen Riemen klicken: er wird dort geteilt. Auf den Körper klicken: freier Ring.</p>';
+  if (SEL && SEL.kind === 'node') {
+    const n = t.nodes.find((x) => x.id === SEL.id), rn = R.nodes.find((x) => x.id === SEL.id);
+    if (n) { const isRing = ['ring', 'dring', 'heart'].includes(n.type);
+      h += `<b>${esc((TYPES.find((x) => x[0] === n.type) || [, n.type])[1])} ${esc(n.id)}</b>${n.loop ? `<span class="sub"> auf ${esc((t.loops.find((l) => l.id === n.loop) || {}).name || '')}</span>` : ''}
+      <label class="ef">Art <select data-ek="type">${TYPES.map(([k, l]) => `<option value="${k}" ${k === n.type ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${isRing ? num('d', 'Innen-Ø', rn ? rn.d : S.set.ringD, 'mm', 8, 120, 1) + num('wire', 'Draht', n.wire || S.set.wire, 'mm', 1, 10, 0.5) : ''}
+      <div class="seg"><button data-ed="delNode">Löschen</button><button data-ed="connectFrom">Riemen von hier ziehen</button></div>`; }
+  } else if (SEL && SEL.kind === 'strap') {
+    const isLoop = SEL.key.includes(':'), obj = isLoop ? t.loops.find((l) => l.id === SEL.key.split(':')[0]) : t.straps.find((x) => x.id === SEL.key);
+    const piece = R.pieces.find((p) => p.key === SEL.key);
+    if (obj) h += `<b>${esc(obj.name)}</b>${isLoop ? '<span class="sub"> (ganzer Gurt)</span>' : ''}${piece ? `<p>Zuschnitt ${fmt(piece.cut)} cm</p>` : ''}
+      <label class="ef">Name <input type="text" data-ek="name" value="${esc(obj.name)}"></label>
+      ${num('w', 'Breite', obj.w || S.set.width, 'mm', 5, 100, 1)}
+      <label class="ef"><input type="checkbox" data-ek="chain" ${obj.chain ? 'checked' : ''}> als Kette</label>
+      ${!isLoop && obj.chain ? num('sag', 'Durchhang', obj.sag || 0, 'cm', 0, 20, 0.5) : ''}
+      <div class="seg"><button data-ed="delStrap">${isLoop ? 'Gurt löschen' : 'Löschen'}</button>${SEL.p ? '<button data-ed="insHere">Ring hier einfügen</button>' : ''}</div>`;
+  }
+  if (!h) h = '<b>Bearbeiten</b><p>Ring oder Riemen anklicken, um Größe, Art oder Breite zu ändern. Ringe ziehen verschiebt sie.</p>';
+  el.innerHTML = h + (S.nosym ? '' : '<p class="sub">Symmetrisch: Änderungen gelten auch für die Gegenseite.</p>') + foot;
+}
+document.addEventListener('change', (e) => {
+  const k = e.target.dataset && e.target.dataset.ek; if (!k || !SEL) return;
+  let v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? parseFloat(String(e.target.value).replace(',', '.')) : e.target.value;
+  if (typeof v === 'number' && !isFinite(v)) return;
+  if (SEL.kind === 'node') setNode(SEL.id, { [k]: v }); else setStrap(SEL.key, { [k]: v });
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ed],[data-mode]'); if (!b) return;
+  if (b.dataset.mode) { MODE = b.dataset.mode; PEND = null; renderEdit(); paintStraps(); return; }
+  const a = b.dataset.ed;
+  if (a === 'delNode') delNode(SEL.id);
+  else if (a === 'delStrap') delStrap(SEL.key);
+  else if (a === 'insHere') insertRing(SEL.key, SEL.p);
+  else if (a === 'connectFrom') { MODE = 'connect'; PEND = SEL.id; renderEdit(); paintStraps(); }
+  else if (a === 'resetTpl') { delete S.custom[S.tpl]; S.over[S.tpl] = {}; SEL = null; changed('Vorlage zurückgesetzt'); }
+});
 const mirrorId = (id) => /L$/.test(id) ? id.slice(0, -1) + 'R' : /R$/.test(id) ? id.slice(0, -1) + 'L' : null;
 function moveNode(id, p, shift) {
-  const tpl = TEMPLATES[S.tpl], O = (S.over[S.tpl] = S.over[S.tpl] || {});
+  const tpl = curTpl(), O = (S.over[S.tpl] = S.over[S.tpl] || {});
   const def = tpl.nodes.find((n) => n.id === id), cur = R.nodes.find((n) => n.id === id);
   const set = (nid, f) => { O[nid] = { ...(O[nid] || {}), ...f }; };
   if (def.loop) {
@@ -588,7 +721,8 @@ function moveNode(id, p, shift) {
   }
   schedule(false);
 }
-compute();
+compute(); renderEdit();
+window.__harnisch = { get R() { return R; }, get S() { return S; }, clickNode, clickStrap, insertRing, delNode, delStrap, setNode, setStrap, addFreeRing, setMode: (m) => { MODE = m; renderEdit(); } }; // für Tests
 if (window.THREE) init3D(); else { $('loading').textContent = '3D-Bibliothek konnte nicht geladen werden. Die Berechnung funktioniert trotzdem.'; }
 // Realistisches Körpermodell nachladen (MakeHuman, CC0)
 fetch('data/body.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { D = MeshBody.load(j); if (S.model === 'mesh') schedule(true, true); })

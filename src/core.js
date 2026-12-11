@@ -374,16 +374,22 @@ T.schleife = {
   straps: [{ name: 'Mittelsteg', a: 'cF', b: 'wF', via: [{ s: 'T', th: 0, ref: 'yB', dy: 0 }] }, { name: 'Beinsteg', a: 'wF', b: 'gL', side: 'L' }, { name: 'Beinsteg', a: 'wF', b: 'gR', side: 'R' }],
 };
 T.oring = {
-  name: 'O-Ring-Body', group: 'Vorbilder', hint: 'Neckholder-V zum Brustring, offene Cups, Taille, Strumpfbänder',
+  name: 'O-Ring-Body', hint: 'Neckholder zum Brustring, runde Cups, unter den Armen Gurt um den Rücken mit Steg zum Halsband, Taille, Strapse',
   loops: [COLLAR, { id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1 }, { id: 'wb', name: 'Taillenband', s: 'T', ref: 'yW', dy: 0 }, ...loopLR('lg', 'Strumpfband', 'yC', -14)],
-  nodes: [ring('cL', { loop: 'col', th: 25 }), ring('cR', { loop: 'col', th: -25 }), buckle('cB', { loop: 'col', th: 180 }),
+  nodes: [ring('cL', { loop: 'col', th: 25 }), ring('cR', { loop: 'col', th: -25 }), ring('cK', { loop: 'col', th: 180 }), buckle('cB', { loop: 'col', th: 120 }),
     ring('sc', { s: 'T', th: 0, ref: 'yB', dy: 5, d: 30 }), ring('bsL', { loop: 'ubb', th: 62 }), ring('bsR', { loop: 'ubb', th: -62 }), ring('uc', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
+    ring('aL', { s: 'T', th: 98, ref: 'yA', dy: -5 }), ring('aR', { s: 'T', th: -98, ref: 'yA', dy: -5 }), ring('kb', { s: 'T', th: 180, ref: 'yA', dy: -5, d: 30 }),
     ring('wF', { loop: 'wb', th: 0 }), ring('wL', { loop: 'wb', th: 60 }), ring('wR', { loop: 'wb', th: -60 }), buckle('wB', { loop: 'wb', th: 180 }),
     ring('gL', { loop: 'lgL', th: 30 }), ring('gR', { loop: 'lgR', th: -30 }), buckle('gbL', { loop: 'lgL', th: 120 }), buckle('gbR', { loop: 'lgR', th: -120 })],
   straps: [...pair('Neckholder', 'c', 'sc').map((q) => ({ ...q, b: 'sc' })),
     ...pair('Cup-Rahmen', 'sc', 'bs', { via: (sd) => cupArc(sd, [150, 125, 100, 75, 50, 25, 0, -20], 8, 7, 8) }).map((q) => ({ ...q, a: 'sc' })),
+    ...pair('Seitensteg', 'bs', 'a'), ...pair('Rückengurt', 'a', 'kb').map((q) => ({ ...q, b: 'kb' })), { name: 'Rückensteg', a: 'kb', b: 'cK' },
     { name: 'Mittelsteg', a: 'sc', b: 'uc' }, { name: 'Bauchsteg', a: 'uc', b: 'wF' }, ...pair('Strapsband', 'w', 'g')],
 };
+T.oringDreieck = JSON.parse(JSON.stringify(T.oring));
+Object.assign(T.oringDreieck, { name: 'O-Ring-Body Dreieck', hint: 'wie O-Ring-Body, aber von unter den Armen direkt schräg zum Halsband (Dreieck auf dem Rücken)' });
+T.oringDreieck.nodes = T.oringDreieck.nodes.filter((n) => n.id !== 'kb');
+T.oringDreieck.straps = T.oringDreieck.straps.filter((q) => !['Rückengurt', 'Rückensteg'].includes(q.name)).concat(pair('Rückendreieck', 'a', 'cK').map((q) => ({ ...q, b: 'cK' })));
 T.yGurt = {
   name: 'Y-Brustgurt', group: 'Vorbilder', hint: 'Y vorn und hinten, Brustgurt mit Schnalle',
   loops: [{ id: 'cb', name: 'Brustgurt', s: 'T', ref: 'yUB', dy: 2 }],
@@ -594,7 +600,7 @@ T.kreuzGanz = {
     { name: 'Diagonale', a: 'wL', b: 'cr', side: 'L' }, { name: 'Diagonale', a: 'wR', b: 'cr', side: 'R' }, ...pair('Schenkelsteg', 'w', 'g'), ...pair('Schenkelsteg unten', 'g', 'g2')],
 };
 const CATS = { grund: 'Grundformen', brust: 'Brust und Oberkörper', body: 'Body und Ganzkörper', kette: 'Ketten', guertel: 'Gurte und Hüfte' };
-const CAT = { bra: 'grund', cross: 'grund', body: 'grund', full: 'grund', halsKreuz: 'brust', rueckenX: 'brust', yGurt: 'brust', kaefig: 'brust', dreiring: 'brust', ringBH: 'brust', doppelTraeger: 'brust', halsbandKette: 'kette', kettenSchleier: 'kette', kettenY: 'kette', kettenSchmuck: 'kette', kettenBody: 'kette', kettenBikini: 'kette', kettenLeiter: 'kette', kettenNetz: 'kette', herzring: 'body', schleife: 'body', oring: 'body', offen: 'body', doppelsteg: 'body', strapsStern: 'body', riemenBikini: 'body', leiterBody: 'body', kreuzGanz: 'body', hueftSchenkel: 'guertel', taillengurt: 'guertel' };
+const CAT = { bra: 'grund', cross: 'grund', body: 'grund', full: 'grund', halsKreuz: 'brust', rueckenX: 'brust', yGurt: 'brust', kaefig: 'brust', dreiring: 'brust', ringBH: 'brust', doppelTraeger: 'brust', halsbandKette: 'kette', kettenSchleier: 'kette', kettenY: 'kette', kettenSchmuck: 'kette', kettenBody: 'kette', kettenBikini: 'kette', kettenLeiter: 'kette', kettenNetz: 'kette', herzring: 'body', schleife: 'body', oring: 'body', oringDreieck: 'body', offen: 'body', doppelsteg: 'body', strapsStern: 'body', riemenBikini: 'body', leiterBody: 'body', kreuzGanz: 'body', hueftSchenkel: 'guertel', taillengurt: 'guertel' };
 for (const k in T) { T[k].cat = CAT[k] || 'body'; delete T[k].group; }
 const TEMPLATES = T;
 
@@ -692,7 +698,7 @@ function solve(body, tpl, set, over) {
     if (st.sag) tp = sagPath(body, tp.pts, st.sag, off);
     const width = st.w || set.width;
     const ease = st.chain ? 0 : tp.len * set.fit / 100 + stretchOf(tp.len, false);
-    addPiece({ name: st.name, side: st.side, pts: tp.pts, len: tp.len, eA: endAllow(A, 'frame', st.chain, width), eB: endAllow(B, 'frame', st.chain, width), ease, key: 's' + i, chain: st.chain, width, studs: st.studs, A, B, rA: 'frame', rB: 'frame' });
+    addPiece({ name: st.name, side: st.side, pts: tp.pts, len: tp.len, eA: endAllow(A, 'frame', st.chain, width), eB: endAllow(B, 'frame', st.chain, width), ease, key: st.id || 's' + i, chain: st.chain, width, studs: st.studs, A, B, rA: 'frame', rB: 'frame' });
   });
   // Schlaufen, durch Knoten in Stücke geteilt
   for (const l of tpl.loops) {
