@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harnisch-Designer</title>
+<meta name="claude:search" content="Ein Werkzeug zum Entwerfen von Lederharnischen: Körpermaße wie beim Schneider eingeben, eine Vorlage wählen, Ringe am 3D-Körper verschieben. Die Riemen laufen straff über den Körper, ihre Längen werden mit Zugaben für Ringe und Schnallen berechnet, dazu Zuschnittliste, Beschlagliste und Lederbedarf. Dunkle, kompakte Oberfläche mit 3D-Puppe in der Mitte.">
+<style>
+/* VOICE: ruhige Werkstatt am Abend, präzise wie ein Schnittmuster
+   IDEA: die Schneiderpuppe auf dem Arbeitstisch, daneben der Zuschnittzettel
+   PICTURE: der 3D-Körper mit den Riemen, groß in der Mitte
+   COLOUR and TYPE: Nocturne-Ton aus dem Prototyp, Blurple als einziger Akzent; Inter
+   LAYOUT: Maße links, Puppe Mitte, Zuschnittliste darunter; unter 900px gestapelt */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f3f7,#161826);--sf:light-dark(#ffffff,#232532);--sf2:light-dark(#ebebf2,#1c1e2b);
+--ink:light-dark(#1b1c26,#e9e9ed);--mut:light-dark(#5d6070,#b2b6ca);--line:light-dark(#d9dae4,#3f424d);
+--acc:light-dark(#5d5294,#9184d9);--acc2:light-dark(#463d75,#b5abfc);--accbg:light-dark(#e6e2fb,#2b2741);--ok:light-dark(#2f7a4e,#7fd1a3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Inter",system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:100vh}
+aside{background:var(--sf);border-right:1px solid var(--line);padding:22px 20px;display:flex;flex-direction:column;gap:22px}
+h1{font-size:22px;line-height:1.1;margin:0}
+.sub{color:var(--mut);font-size:13px;margin-top:4px}
+h2{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+button,.btn{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--acc)}
+button.on{border-color:var(--acc);background:var(--accbg);color:var(--acc2)}
+button.pri{border-color:var(--acc);color:var(--acc2)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:8px;margin-bottom:6px}
+.f label{font-size:14px}.f small{display:block;color:var(--mut);font-size:12px;line-height:1.25}
+.f input{font:inherit;font-size:16px;width:100%;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--sf2);color:var(--ink);text-align:right}
+.f input:focus{border-color:var(--acc);outline:none}
+details summary{cursor:pointer;color:var(--mut);font-size:13px;margin:6px 0}
+.chk{font-size:13px;color:var(--mut);display:grid;grid-template-columns:1fr auto auto;gap:2px 10px}
+.chk b{font-weight:500;color:var(--ok);text-align:right}
+main{padding:18px clamp(14px,2vw,28px) 40px;display:flex;flex-direction:column;gap:16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tpl{text-align:left;line-height:1.25}.tpl span{display:block;font-size:12px;color:var(--mut)}
+.stage{position:relative;height:min(68vh,640px);min-height:380px;background:radial-gradient(ellipse at 50% 40%,var(--sf),var(--bg) 75%);border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.ov{position:absolute;left:12px;bottom:10px;right:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;pointer-events:none;font-size:12px;color:var(--mut)}
+.ov .seg{pointer-events:auto}.ov button{min-height:34px;padding:4px 10px;font-size:13px;background:var(--sf)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--mut)}.tile .v{font-size:26px;font-weight:600;line-height:1.2;white-space:nowrap}.tile .n{font-size:12px;color:var(--mut)}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card h2{padding:14px 16px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;font-weight:500;color:var(--mut)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+td.cut{font-weight:600}
+tbody tr:hover,tbody tr.hi{background:var(--accbg)}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+.hw{padding:6px 16px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px}.hw span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--mut);padding:10px 16px 14px}
+textarea{width:100%;min-height:90px;font:12px ui-monospace,monospace;background:var(--sf2);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--sf);border:1px solid var(--acc);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);order:2}main{order:1}.two{grid-template-columns:1fr}}
+@media(max-width:600px){.stage{height:60vh}table{font-size:13px}th,td{padding:6px 8px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div><h1>Harnisch-Designer</h1><div class="sub">Maße eingeben, Vorlage wählen, Ringe am Körper verschieben. Alle Längen in cm.</div></div>
+  <div>
+    <h2>Körper</h2>
+    <div class="seg" id="presets"><button data-p="frau">Grundkörper Frau</button><button data-p="mann">Grundkörper Mann</button></div>
+  </div>
+  <div><h2>Schneidermaße</h2><div id="meas"></div>
+    <details><summary>Weitere Maße</summary><div id="meas2"></div></details>
+  </div>
+  <div><h2>Messkontrolle am Modell</h2><div class="chk" id="check"></div></div>
+  <div><h2>Material und Zugaben</h2><div id="mat"></div></div>
+  <div><h2>Projekt</h2>
+    <div class="seg"><button id="cpProj">Projekt kopieren</button><label class="btn" for="ldFile">Projektdatei laden</label><input id="ldFile" type="file" accept=".json,application/json" hidden></div>
+    <details><summary>Projekt-Text einfügen</summary><textarea id="ldTxt" aria-label="Projekt-JSON"></textarea><button id="ldBtn">Laden</button></details>
+  </div>
+</aside>
+<main>
+  <div class="bar" id="tpls"></div>
+  <div class="sub" style="margin:-6px 0 0">Ziehen: drehen · Mausrad: zoomen · Ring anfassen: verschieben · Ring mit Umschalt-Taste ziehen: ganzen Gurt in der Höhe verschieben</div>
+  <div class="stage" id="stage"><div class="loading" id="loading">3D-Ansicht wird geladen …</div>
+    <div class="ov"><span id="hint" hidden>Ziehen: drehen · Mausrad: zoomen · Ring anfassen: verschieben · mit Umschalt-Taste: ganzen Gurt in der Höhe verschieben</span>
+      <div class="seg"><button data-v="0">Vorne</button><button data-v="90">Seite</button><button data-v="180">Hinten</button><button id="sym" class="on">Symmetrisch</button><button id="reset">Ringe zurücksetzen</button></div></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="two">
+    <div class="card"><h2>Zuschnittliste</h2>
+      <div class="scroll"><table><thead><tr><th>#</th><th>Riemen</th><th class="r">Laufweg</th><th class="r">− Ring/Schnalle</th><th class="r">+ Umschlag/Zunge</th><th class="r">+ Zugabe</th><th class="r">Zuschnitt</th><th class="r">Stk.</th></tr></thead><tbody id="cut"></tbody></table></div>
+      <div class="note">Laufweg = straffer Weg über den Körper von Ringmitte zu Ringmitte (Gurte: wie ein Maßband auf ihrer Höhe). Abgezogen wird der Ringradius, dazu kommen der Umschlag zum Vernieten bzw. an der Schnalle die Lochreihe und die Zungenspitze. Richtwerte: vor dem Zuschneiden mit Probestreifen testen.</div>
+      <div class="bar" style="padding:0 16px 14px"><button id="cpCsv">Zuschnittliste kopieren (CSV)</button></div>
+    </div>
+    <div class="card"><h2>Beschläge</h2><div class="hw" id="hw"></div></div>
+  </div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script>/*CORE*/</script>
+<script src="/*THREE*/"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
+const MAT = [
+  ['width', 'Riemenbreite', 'mm', 5, 60, 1], ['thick', 'Lederstärke', 'mm', 1, 6, 0.5],
+  ['ringD', 'O-Ring innen', 'mm', 10, 60, 1], ['wire', 'Ring-Drahtstärke', 'mm', 2, 8, 0.5],
+  ['fold', 'Umschlag zum Vernieten', 'cm', 1, 8, 0.5], ['buckleLen', 'Schnallenlänge', 'cm', 1, 8, 0.5],
+  ['holes', 'Löcher je Schnalle', 'Stk.', 1, 12, 1], ['holeGap', 'Lochabstand', 'cm', 1, 4, 0.5], ['tip', 'Zungenspitze', 'cm', 1, 10, 0.5],
+  ['ease', 'Bewegungszugabe je Gurt', 'cm', 0, 10, 0.5], ['fit', 'Sitz der Stege (− straff, + locker)', '%', -10, 10, 1],
+  ['rivets', 'Nieten je Umschlag', 'Stk.', 0, 4, 1], ['waste', 'Verschnitt', '%', 0, 40, 5],
+];
+const KEY = 'harnisch-designer-v1';
+let S = { m: { ...PRESETS.frau }, set: { ...DEFAULT_SET }, tpl: 'body', over: {}, finish: 'Silber' };
+try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.m) S = { ...S, ...j, m: { ...S.m, ...j.m }, set: { ...S.set, ...j.set } }; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); };
+const copy = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); toast(ok); } catch (e) { $('ldTxt').value = txt; $('ldTxt').closest('details').open = true; toast('Kopieren nicht erlaubt: Text steht im Feld unten'); } };
+
+// --- Formulare ---
+const fld = (id, label, help, val, unit, min, max, step) => `<div class="f"><label for="${id}">${label}${help ? `<small>${help}</small>` : ''}</label><input id="${id}" type="number" inputmode="decimal" value="${val}" min="${min}" max="${max}" step="${step}" aria-label="${label} in ${unit}"></div>`;
+function renderForms() {
+  $('meas').innerHTML = MEASURES.filter((x) => x[2]).map(([k, l, , h]) => fld('m_' + k, l, h, S.m[k], 'cm', 10, 250, 0.5)).join('');
+  $('meas2').innerHTML = MEASURES.filter((x) => !x[2]).map(([k, l, , h]) => fld('m_' + k, l, h, S.m[k], 'cm', 5, 60, 0.5)).join('');
+  $('mat').innerHTML = MAT.map(([k, l, u, a, b, st]) => fld('s_' + k, l + ` (${u})`, '', S.set[k], u, a, b, st)).join('') +
+    `<div class="f"><label>Beschläge</label><div class="seg" id="fin">${['Silber', 'Schwarz', 'Gold'].map((f) => `<button data-f="${f}" class="${S.finish === f ? 'on' : ''}" style="min-height:34px;padding:4px 8px">${f}</button>`).join('')}</div></div>`;
+  $('tpls').innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="tpl ${S.tpl === k ? 'on' : ''}" data-t="${k}">${esc(t.name)}<span>${esc(t.hint)}</span></button>`).join('');
+}
+renderForms();
+document.addEventListener('input', (e) => {
+  const id = e.target.id || ''; const v = parseFloat(String(e.target.value).replace(',', '.'));
+  if (!isFinite(v)) return;
+  if (id.startsWith('m_')) { S.m[id.slice(2)] = v; schedule(true); }
+  else if (id.startsWith('s_')) { S.set[id.slice(2)] = v; schedule(false); }
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p) { S.m = { ...PRESETS[b.dataset.p] }; renderForms(); schedule(true); }
+  else if (b.dataset.t) { S.tpl = b.dataset.t; renderForms(); schedule(false); }
+  else if (b.dataset.f) { S.finish = b.dataset.f; renderForms(); schedule(false); }
+  else if (b.dataset.v != null) { V.ry = +b.dataset.v * Math.PI / 180; V.rx = 0.08; camUpdate(); }
+});
+$('sym').onclick = () => { S.nosym = !S.nosym; $('sym').classList.toggle('on', !S.nosym); save(); };
+$('sym').classList.toggle('on', !S.nosym);
+$('reset').onclick = () => { S.over[S.tpl] = {}; schedule(false); toast('Ringe der Vorlage zurückgesetzt'); };
+$('cpProj').onclick = () => copy(JSON.stringify({ app: 'harnisch-designer', v: 1, ...S }, null, 1), 'Projekt in die Zwischenablage kopiert');
+const loadProj = (txt) => { try { const j = JSON.parse(txt); if (!j.m || !j.set) throw 0; S = { ...S, ...j, m: { ...PRESETS.frau, ...j.m }, set: { ...DEFAULT_SET, ...j.set }, over: j.over || {} }; if (!TEMPLATES[S.tpl]) S.tpl = 'body'; renderForms(); schedule(true); toast('Projekt geladen'); } catch (e) { toast('Das ist keine gültige Projektdatei'); } };
+$('ldBtn').onclick = () => loadProj($('ldTxt').value);
+$('ldFile').onchange = (e) => { const f = e.target.files[0]; if (f) f.text().then(loadProj); };
+$('cpCsv').onclick = () => {
+  if (!R) return;
+  const rows = [['Nr', 'Riemen', 'Laufweg cm', 'Abzug cm', 'Zugabe Enden cm', 'Bewegungszugabe cm', 'Zuschnitt cm', 'Stueck', 'Breite mm']];
+  G.forEach((p, i) => rows.push([i + 1, p.name, fmt(p.path), fmt(p.minus), fmt(p.plus), fmt(p.ease), fmt(p.cut), p.qty, S.set.width]));
+  copy(rows.map((r) => r.map((c) => /[;"]/.test(c) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(';')).join('\n'), 'Zuschnittliste kopiert');
+};
+
+// --- Rechnen ---
+let body = null, R = null, G = [], hover = null, dirtyBody = true, pending = false;
+function schedule(bodyChanged) { if (bodyChanged) dirtyBody = true; if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; compute(); }); }
+function compute() {
+  if (dirtyBody) { body = buildBody(S.m); dirtyBody = false; if (window.THREE) buildBodyMesh(); }
+  const tpl = TEMPLATES[S.tpl];
+  R = solve(body, tpl, S.set, S.over[S.tpl]);
+  G = groupPieces(R.pieces);
+  renderTables(); save();
+  if (window.THREE) buildHarness();
+}
+function renderTables() {
+  const L = body.L;
+  const chk = [['Brust', L.yB, S.m.bust], ['Unterbrust', L.yUB, S.m.underbust], ['Taille', 0, S.m.waist], ['Hüfte', L.yH, S.m.hip], ['Hals', L.yN, S.m.neck]];
+  $('check').innerHTML = chk.map(([n, y, t]) => { const c = body.circAt(y); return `<span>${n}</span><span>${fmt(c)} von ${fmt(t)}</span><b>${Math.abs(c - t) < 0.15 ? 'passt' : '±' + fmt(c - t)}</b>`; }).join('');
+  $('cut').innerHTML = G.length ? G.map((p, i) => `<tr data-k="${p.keys.join(' ')}"><td>${i + 1}</td><td>${esc(p.name)}</td><td class="r">${fmt(p.path)}</td><td class="r">−${fmt(p.minus)}</td><td class="r">+${fmt(p.plus)}</td><td class="r">${p.ease >= 0 ? '+' : '−'}${fmt(Math.abs(p.ease))}</td><td class="r cut">${fmt(p.cut)} cm</td><td class="r">×${p.qty}</td></tr>`).join('') : '<tr><td colspan="8">Keine Riemen in dieser Vorlage.</td></tr>';
+  const pcs = R.pieces.length;
+  $('tiles').innerHTML = [
+    ['Leder gesamt', fmt(R.totalWaste / 100, 2) + ' m', `inkl. ${S.set.waste} % Verschnitt, ${S.set.width} mm breit`],
+    ['Riemenstücke', pcs, `${G.length} verschiedene Längen`],
+    ['Beschläge', R.rings + R.buckles + R.rivets * 1, `${R.rings} Ringe, ${R.buckles} Schnallen, ${R.rivets} Nieten`],
+    ['Längster Zuschnitt', fmt(Math.max(...R.pieces.map((p) => p.cut))) + ' cm', 'bestimmt die Hautlänge'],
+  ].map(([k, v, n]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
+  $('hw').innerHTML = [
+    [`O-Ringe ${S.set.ringD} mm (${S.finish})`, R.rings], [`Schnallen ${S.set.width} mm (${S.finish})`, R.buckles], ['Schlaufen (Riemenhalter)', R.keepers],
+    [`Nieten (${S.set.rivets} je Umschlag)`, R.rivets], ['Löcher gesamt', R.buckles * S.set.holes],
+  ].map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('');
+}
+$('cut').addEventListener('mouseover', (e) => { const tr = e.target.closest('tr'); setHover(tr && tr.dataset.k ? tr.dataset.k.split(' ') : null); });
+$('cut').addEventListener('mouseleave', () => setHover(null));
+function setHover(keys) {
+  hover = keys;
+  for (const tr of $('cut').children) tr.classList.toggle('hi', !!keys && !!tr.dataset.k && tr.dataset.k.split(' ').some((k) => keys.includes(k)));
+  if (window.THREE) paintStraps();
+}
+
+// --- 3D ---
+let renderer, scene, camera, bodyGrp, harnGrp, strapMeshes = [], nodeMeshes = [], bodyMeshes = [];
+const V = { ry: 0.35, rx: 0.12, dist: 215 };
+const metalCol = () => S.finish === 'Schwarz' ? 0x2c2c30 : S.finish === 'Gold' ? 0xc9a447 : 0xc8ccd6;
+function init3D() {
+  const st = $('stage');
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  st.prepend(renderer.domElement); $('loading').remove();
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(30, 1, 1, 2000);
+  scene.add(new THREE.HemisphereLight(0xdfe3ff, 0x30303a, 0.75));
+  const d = new THREE.DirectionalLight(0xffffff, 0.75); d.position.set(-80, 120, 160); scene.add(d);
+  const d2 = new THREE.DirectionalLight(0x9184d9, 0.35); d2.position.set(120, 40, -140); scene.add(d2);
+  bodyGrp = new THREE.Group(); harnGrp = new THREE.Group(); scene.add(bodyGrp, harnGrp);
+  const ro = new ResizeObserver(() => { const w = st.clientWidth, h = st.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(); });
+  ro.observe(st);
+  bindPointer(renderer.domElement);
+  buildBodyMesh(); buildHarness(); camUpdate();
+}
+function camUpdate() {
+  if (!camera) return;
+  const L = body.L, cy = (L.yTop + L.yC - 38) / 2 - 4;
+  camera.position.set(V.dist * Math.sin(V.ry) * Math.cos(V.rx), cy + V.dist * Math.sin(V.rx), V.dist * Math.cos(V.ry) * Math.cos(V.rx));
+  camera.lookAt(0, cy, 0); draw();
+}
+let drawQ = false;
+function draw() { if (!renderer || drawQ) return; drawQ = true; requestAnimationFrame(() => { drawQ = false; renderer.render(scene, camera); }); }
+function clear(g) { while (g.children.length) { const c = g.children.pop(); c.geometry && c.geometry.dispose(); } }
+function gridMesh(fn, nu, nv, mat, closeU) {
+  const pos = [], idx = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) pos.push(...fn(i / nu, j / nv));
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+const skin = () => new THREE.MeshStandardMaterial({ color: 0x9a9aa3, roughness: 0.75, metalness: 0.05, side: THREE.DoubleSide });
+function buildBodyMesh() {
+  if (!bodyGrp) return; clear(bodyGrp); bodyMeshes = [];
+  const L = body.L, m = skin();
+  const torso = gridMesh((u, v) => { const th = u * 2 * Math.PI, y = lerp(L.yBot, body.yTop, v); return surfPoint(body, 'T', th, y); }, 96, 140, m);
+  const capB = gridMesh((u, v) => { const th = u * 2 * Math.PI, p = surfPoint(body, 'T', th, L.yBot); return [p[0] * v, L.yBot - (1 - v) * 1.5, p[2] * v]; }, 96, 6, m);
+  const capT = gridMesh((u, v) => { const th = -u * 2 * Math.PI, p = surfPoint(body, 'T', th, body.yTop); return [p[0] * v, body.yTop + (1 - v) * 1, p[2] * v]; }, 96, 6, m);
+  const legs = body.thighs.map((t, k) => gridMesh((u, v) => surfPoint(body, k ? 'L' : 'R', u * 2 * Math.PI, lerp(t.bot, t.top, v)), 48, 40, m));
+  const caps = body.thighs.map((t, k) => gridMesh((u, v) => { const p = surfPoint(body, k ? 'L' : 'R', u * 2 * Math.PI, t.bot); return [t.cx + (p[0] - t.cx) * v, t.bot, t.cz + (p[2] - t.cz) * v]; }, 48, 4, m));
+  // Ständer
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 40, 16), new THREE.MeshStandardMaterial({ color: 0x55586a, metalness: 0.6, roughness: 0.4 }));
+  pole.position.set(0, L.yC - 38 - 20, -4);
+  [torso, capB, capT, ...legs, ...caps].forEach((x) => { bodyGrp.add(x); bodyMeshes.push(x); });
+  bodyGrp.add(pole);
+  camUpdate();
+}
+function normalAt(p) {
+  if (p[1] < body.L.yBot + 0.5) { const s = p[0] >= 0 ? 'L' : 'R', t = body.thighs[s === 'L' ? 1 : 0]; return surfNormal(body, s, Math.atan2(p[0] - t.cx, p[2] - t.cz), p[1]); }
+  return surfNormal(body, 'T', Math.atan2(p[0], p[2]), p[1]);
+}
+function ribbon(pts, w) {
+  const pos = [], idx = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    const tg = v3.norm(v3.sub(b, a)), nm = normalAt(p), side = v3.norm(v3.cross(tg, nm));
+    const q = v3.add(p, v3.mul(nm, 0.12));
+    pos.push(...v3.add(q, v3.mul(side, w / 2)), ...v3.add(q, v3.mul(side, -w / 2)));
+    if (i < n - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const leather = (hi) => new THREE.MeshStandardMaterial({ color: hi ? 0x9184d9 : 0x1d1915, roughness: hi ? 0.5 : 0.42, metalness: 0.0, side: THREE.DoubleSide, emissive: hi ? 0x2b2741 : 0x000000 });
+function buildHarness() {
+  if (!harnGrp) return; clear(harnGrp); strapMeshes = []; nodeMeshes = [];
+  const w = S.set.width / 10;
+  for (const d of R.drawn) { const mesh = new THREE.Mesh(ribbon(d.pts, w), leather(false)); mesh.userData.key = d.key; harnGrp.add(mesh); strapMeshes.push(mesh); }
+  const metal = new THREE.MeshStandardMaterial({ color: metalCol(), metalness: 0.85, roughness: 0.28 });
+  for (const n of R.nodes) {
+    let mesh;
+    if (n.type === 'ring') { const r = (S.set.ringD + S.set.wire) / 20; mesh = new THREE.Mesh(new THREE.TorusGeometry(r, S.set.wire / 20, 10, 28), metal); }
+    else { mesh = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, S.set.buckleLen, 0.35), metal); }
+    const nm = new THREE.Vector3(...n.nrm);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nm);
+    if (n.type === 'buckle') { const tg = new THREE.Vector3(0, 1, 0).applyQuaternion(mesh.quaternion); const want = new THREE.Vector3(...v3.norm(v3.cross(n.nrm, [0, 1, 0]))); const ang = tg.angleTo(want); mesh.rotateZ(ang); }
+    mesh.position.set(...v3.add(n.p, v3.mul(n.nrm, 0.25)));
+    mesh.userData.node = n.id; harnGrp.add(mesh); nodeMeshes.push(mesh);
+  }
+  paintStraps();
+}
+function paintStraps() { for (const m of strapMeshes) { const hi = !!hover && hover.includes(m.userData.key); if (m.userData.hi !== hi) { m.material.dispose(); m.material = leather(hi); m.userData.hi = hi; } } draw(); }
+// --- Maus: drehen, zoomen, Ringe ziehen ---
+function bindPointer(cv) {
+  const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+  let drag = null;
+  const pick = (e, list) => { const r = cv.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mv, camera); return ray.intersectObjects(list, false)[0]; };
+  cv.addEventListener('pointerdown', (e) => {
+    cv.setPointerCapture(e.pointerId);
+    const h = pick(e, nodeMeshes);
+    drag = h ? { node: h.object.userData.node, shift: e.shiftKey } : { orbit: true, x: e.clientX, y: e.clientY };
+    cv.style.cursor = 'grabbing';
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drag) { const h = pick(e, nodeMeshes.concat(strapMeshes)); cv.style.cursor = h ? (h.object.userData.node ? 'move' : 'pointer') : 'grab'; const k = h && h.object.userData.key; if ((k || null) !== (hover && hover.length === 1 ? hover[0] : null)) setHover(k ? [k] : null); return; }
+    if (drag.orbit) { V.ry -= (e.clientX - drag.x) * 0.008; V.rx = clamp(V.rx + (e.clientY - drag.y) * 0.006, -0.6, 1.0); drag.x = e.clientX; drag.y = e.clientY; camUpdate(); return; }
+    const h = pick(e, bodyMeshes); if (!h) return;
+    moveNode(drag.node, [h.point.x, h.point.y, h.point.z], drag.shift);
+  });
+  const up = () => { if (drag && !drag.orbit) save(); drag = null; cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); V.dist = clamp(V.dist * (1 + Math.sign(e.deltaY) * 0.08), 60, 400); camUpdate(); }, { passive: false });
+}
+const mirrorId = (id) => /L$/.test(id) ? id.slice(0, -1) + 'R' : /R$/.test(id) ? id.slice(0, -1) + 'L' : null;
+function moveNode(id, p, shift) {
+  const tpl = TEMPLATES[S.tpl], O = (S.over[S.tpl] = S.over[S.tpl] || {});
+  const def = tpl.nodes.find((n) => n.id === id), cur = R.nodes.find((n) => n.id === id);
+  const set = (nid, f) => { O[nid] = { ...(O[nid] || {}), ...f }; };
+  if (def.loop) {
+    const lp = tpl.loops.find((l) => l.id === def.loop);
+    if (shift) { const dy = (O[lp.id] && O[lp.id].dy || 0) + (p[1] - cur.y); set(lp.id, { dy }); const mi = mirrorId(lp.id); if (mi && !S.nosym && tpl.loops.find((l) => l.id === mi)) set(mi, { dy }); }
+    else {
+      const c = lp.s === 'T' ? [0, 0] : [body.thighs[lp.s === 'L' ? 1 : 0].cx, body.thighs[lp.s === 'L' ? 1 : 0].cz];
+      const th = Math.atan2(p[0] - c[0], p[2] - c[1]) / DEG; set(id, { th });
+      const mi = mirrorId(id); if (mi && !S.nosym && tpl.nodes.find((n) => n.id === mi)) set(mi, { th: -th });
+    }
+  } else {
+    if (p[1] < body.L.yBot) return;
+    const th = Math.atan2(p[0], p[2]) / DEG, dy = (O[id] && O[id].dy || 0) + (p[1] - cur.y);
+    set(id, { th, dy });
+    const mi = mirrorId(id); if (mi && !S.nosym && tpl.nodes.find((n) => n.id === mi)) set(mi, { th: -th, dy });
+    else if (!mi && !S.nosym) set(id, { th: 0, dy }); // Mittelringe bleiben in der Mitte
+  }
+  schedule(false);
+}
+compute();
+if (window.THREE) init3D(); else { $('loading').textContent = '3D-Bibliothek konnte nicht geladen werden. Die Berechnung funktioniert trotzdem.'; }
+}
+</script>
+</body>
+</html>
