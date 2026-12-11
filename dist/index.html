@@ -298,6 +298,11 @@ function pushOut(body, p, off) {
     const th = Math.atan2(dx, dz), r = Math.hypot(dx, dz), R = S.r(th, p[1]) + off;
     if (r >= R) continue;
     if (R - r < bd) { bd = R - r; best = [c[0] + R * Math.sin(th), p[1], c[1] + R * Math.cos(th)]; }
+    // Schulterdach: oben liegt die Fläche oft näher als seitlich, dann nach oben schieben (Riemen liegt auf der Schulter)
+    for (let dy = 0.25; dy < Math.min(bd, 6) && p[1] + dy <= S.ymax; dy += 0.25) {
+      const c2 = S.c(p[1] + dy), r2 = Math.hypot(p[0] - c2[0], p[2] - c2[1]), th2 = Math.atan2(p[0] - c2[0], p[2] - c2[1]);
+      if (r2 >= S.r(th2, p[1] + dy) + off) { if (dy < bd) { bd = dy; best = [p[0], p[1] + dy, p[2]]; } break; }
+    }
     if (S.bottom && p[1] < S.ymin + 1.5) { const d = p[1] - (S.ymin - off); if (d >= 0 && d < bd) { bd = d; best = [p[0], S.ymin - off, p[2]]; } }
   }
   return best;
@@ -456,7 +461,7 @@ T.rueckenX = {
   loops: [{ id: 'wb', name: 'Taillengurt', s: 'T', ref: 'yW', dy: 0 }],
   nodes: [ring('lo', { loop: 'wb', th: 0, d: 30 }), ring('kL', { loop: 'wb', th: 140 }), ring('kR', { loop: 'wb', th: -140 }), buckle('wB', { loop: 'wb', th: 75 }),
     ring('bk', { s: 'T', th: 180, ref: 'yA', dy: -4, d: 30 })],
-  straps: [...pair('Träger vorn', 'lo', 'bk', { via: (sd) => [{ s: 'T', bx: sd * 0.35, ref: 'yUB', dy: 3 }, { s: 'T', bx: sd * 0.95, ref: 'yB', dy: 9 }, { s: 'T', th: sd * 62, ref: 'ySh', dy: -1.5 }, { s: 'T', th: sd * 118, ref: 'ySh', dy: -1.5 }] }).map((q) => ({ ...q, a: 'lo', b: 'bk' })),
+  straps: [...pair('Träger vorn', 'lo', 'bk', { via: (sd) => [{ s: 'T', bx: sd * 0.35, ref: 'yUB', dy: 3 }, { s: 'T', bx: sd * 0.95, ref: 'yB', dy: 9 }, SH(sd)] }).map((q) => ({ ...q, a: 'lo', b: 'bk' })),
     { name: 'Rücken-X unten', a: 'bk', b: 'kR', side: 'R' }, { name: 'Rücken-X unten', a: 'bk', b: 'kL', side: 'L' }],
 };
 T.herzring = {
