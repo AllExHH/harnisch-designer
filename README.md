@@ -6,7 +6,8 @@ Ein freies Werkzeug zum Entwerfen von Lederharnischen. Du gibst deine Körperma�
 
 - **Realistischer Körper aus Maßen:** Grundlage ist das freie [MakeHuman](https://github.com/makehumancommunity/makehuman)-Modell (Modelldaten CC0). Wie bei BodySlide gibt es Formziele (Slider); das Tool stellt sie selbst so ein, dass das Modell deine Maße trifft: Körpergröße, Hals, Schulterbreite, Brust, Unterbrust, Taille, Hüfte, Oberschenkel, Rückenlänge, vordere Länge, Brustpunktabstand, Brustpunkthöhe, Hüfttiefe. Die Messkontrolle zeigt jede Abweichung an (meist unter 1,5 cm).
 - **Schneiderpuppe:** vereinfachtes Modell, das die Umfänge exakt trifft und ohne Daten-Download sofort läuft.
-- **Vorlagen:** Bra-Harness, Ring-Cross, Bodyharness, Ganzkörper mit Beinschlaufen.
+- **Vorlagen:** 4 Grundformen (Bra-Harness, Ring-Cross, Bodyharness, Ganzkörper) und 11 Vorlagen, deren Riemenführung gängigen Handelsmodellen nachempfunden ist: Halsband-Kreuz, Rücken-X-Träger, Herzring-Body, Schleifen-Body, O-Ring-Body, Y-Brustgurt, Ketten-Y, Ketten-Brustschmuck, Offener Body, Doppelsteg-Body, Käfig-Neckholder.
+- **Ketten:** Riemen können Ketten sein; sie zählen nicht zum Lederbedarf und erscheinen mit Länge und Karabinern in der Beschlagliste.
 - **Ringe verschieben:** Ringe mit der Maus am Körper ziehen, optional symmetrisch. Mit Umschalt-Taste wird ein ganzer Gurt in der Höhe verschoben.
 - **Echte Laufwege:** Verbindungsriemen liegen als straffe Pfade auf dem Körper (sie überspannen Mulden wie echtes Leder). Gurte werden wie mit dem Maßband auf ihrer Höhe gemessen.
 - **Zuschnitt:** Laufweg minus Ringradius, plus Umschlag zum Vernieten, an Schnallen plus Lochreihe und Zungenspitze, plus Bewegungszugabe. Dazu Beschlagliste (Ringe, Schnallen, Schlaufen, Nieten) und Lederbedarf mit Verschnitt. Export als CSV in die Zwischenablage.

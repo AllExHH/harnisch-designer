@@ -38,7 +38,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px;margin:6px 0}
 .chk b{font-weight:500;color:var(--ok);text-align:right}
 main{padding:18px clamp(14px,2vw,28px) 40px;display:flex;flex-direction:column;gap:16px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.tpl{text-align:left;line-height:1.25}.tpl span{display:block;font-size:12px;color:var(--mut)}
+.tg{flex-basis:100%;font-size:12px;color:var(--mut);margin-top:2px}.tpl{min-height:34px;padding:5px 10px;font-size:13.5px}.tgh{color:var(--ink);font-size:13px}.tpl span{display:block;font-size:12px;color:var(--mut)}
 .stage{position:relative;height:min(68vh,640px);min-height:380px;background:radial-gradient(ellipse at 50% 40%,var(--sf),var(--bg) 75%);border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
 .ov{position:absolute;left:12px;bottom:10px;right:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;pointer-events:none;font-size:12px;color:var(--mut)}
@@ -56,7 +56,7 @@ td.cut{font-weight:600}
 tbody tr:hover,tbody tr.hi{background:var(--accbg)}
 .scroll{overflow-x:auto}
 .two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
-.hw{padding:6px 16px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px}.hw span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--mut)}.hw{padding:6px 16px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px}.hw span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
 .note{font-size:12.5px;color:var(--mut);padding:10px 16px 14px}
 textarea{width:100%;min-height:90px;font:12px ui-monospace,monospace;background:var(--sf2);color:var(--ink);border:1px solid var(--line);border-radius:6px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--sf);border:1px solid var(--acc);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -138,7 +138,9 @@ function renderForms() {
     `<div class="f"><label>Beschläge</label><div class="seg" id="fin">${['Silber', 'Schwarz', 'Gold'].map((f) => `<button data-f="${f}" class="${S.finish === f ? 'on' : ''}" style="min-height:34px;padding:4px 8px">${f}</button>`).join('')}</div></div>`;
   for (const b of document.querySelectorAll('[data-p]')) b.classList.toggle('on', b.dataset.p === S.sex);
   for (const b of document.querySelectorAll('[data-mo]')) b.classList.toggle('on', b.dataset.mo === S.model);
-  $('tpls').innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="tpl ${S.tpl === k ? 'on' : ''}" data-t="${k}">${esc(t.name)}<span>${esc(t.hint)}</span></button>`).join('');
+  const tb = (list) => list.map(([k, t]) => `<button class="tpl ${S.tpl === k ? 'on' : ''}" data-t="${k}" title="${esc(t.hint)}">${esc(t.name)}</button>`).join('');
+  const all = Object.entries(TEMPLATES);
+  $('tpls').innerHTML = `<div class="tg">Grundformen</div>${tb(all.filter(([, t]) => !t.group))}<div class="tg">Nach Handelsmodellen</div>${tb(all.filter(([, t]) => t.group))}<div class="tg tgh">${esc(TEMPLATES[S.tpl].name)}: ${esc(TEMPLATES[S.tpl].hint)}</div>`;
 }
 renderForms();
 document.addEventListener('input', (e) => {
@@ -196,17 +198,18 @@ function compute() {
 }
 function renderTables() {
   $('check').innerHTML = body.check.map(([n, c, t]) => { const d = c - t; return `<span>${esc(n)}</span><span>${fmt(c)} von ${fmt(t)}</span><b style="${Math.abs(d) >= 1.5 ? 'color:var(--mut)' : ''}">${Math.abs(d) < 0.5 ? 'passt' : (d > 0 ? '+' : '−') + fmt(Math.abs(d))}</b>`; }).join('');
-  $('cut').innerHTML = G.length ? G.map((p, i) => `<tr data-k="${p.keys.join(' ')}"><td>${i + 1}</td><td>${esc(p.name)}</td><td class="r">${fmt(p.path)}</td><td class="r">−${fmt(p.minus)}</td><td class="r">+${fmt(p.plus)}</td><td class="r">${p.ease >= 0 ? '+' : '−'}${fmt(Math.abs(p.ease))}</td><td class="r cut">${fmt(p.cut)} cm</td><td class="r">×${p.qty}</td></tr>`).join('') : '<tr><td colspan="8">Keine Riemen in dieser Vorlage.</td></tr>';
+  $('cut').innerHTML = G.length ? G.map((p, i) => `<tr data-k="${p.keys.join(' ')}"><td>${i + 1}</td><td>${esc(p.name)}${p.chain ? ' <span class="tag">Kette</span>' : ''}</td><td class="r">${fmt(p.path)}</td><td class="r">−${fmt(p.minus)}</td><td class="r">+${fmt(p.plus)}</td><td class="r">${p.ease >= 0 ? '+' : '−'}${fmt(Math.abs(p.ease))}</td><td class="r cut">${fmt(p.cut)} cm</td><td class="r">×${p.qty}</td></tr>`).join('') : '<tr><td colspan="8">Keine Riemen in dieser Vorlage.</td></tr>';
   const pcs = R.pieces.length;
   $('tiles').innerHTML = [
     ['Leder gesamt', fmt(R.totalWaste / 100, 2) + ' m', `inkl. ${S.set.waste} % Verschnitt, ${S.set.width} mm breit`],
     ['Riemenstücke', pcs, `${G.length} verschiedene Längen`],
     ['Beschläge', R.rings + R.buckles + R.rivets * 1, `${R.rings} Ringe, ${R.buckles} Schnallen, ${R.rivets} Nieten`],
-    ['Längster Zuschnitt', fmt(Math.max(...R.pieces.map((p) => p.cut))) + ' cm', 'bestimmt die Hautlänge'],
+    ['Längster Zuschnitt', fmt(Math.max(0, ...R.pieces.filter((p) => !p.chain).map((p) => p.cut))) + ' cm', 'bestimmt die Hautlänge'],
   ].map(([k, v, n]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
   $('hw').innerHTML = [
     [`O-Ringe ${S.set.ringD} mm (${S.finish})`, R.rings], [`Schnallen ${S.set.width} mm (${S.finish})`, R.buckles], ['Schlaufen (Riemenhalter)', R.keepers],
     [`Nieten (${S.set.rivets} je Umschlag)`, R.rivets], ['Löcher gesamt', R.buckles * S.set.holes],
+    ...(R.chain ? [['Kette gesamt', fmt(R.chain) + ' cm'], ['Karabiner für Ketten', R.carabiners]] : []),
   ].map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('');
 }
 $('cut').addEventListener('mouseover', (e) => { const tr = e.target.closest('tr'); setHover(tr && tr.dataset.k ? tr.dataset.k.split(' ') : null); });
@@ -293,7 +296,8 @@ const leather = (hi) => new THREE.MeshStandardMaterial({ color: hi ? 0x9184d9 : 
 function buildHarness() {
   if (!harnGrp) return; clear(harnGrp); strapMeshes = []; nodeMeshes = [];
   const w = S.set.width / 10;
-  for (const d of R.drawn) { const mesh = new THREE.Mesh(ribbon(d.pts, w), leather(false)); mesh.userData.key = d.key; harnGrp.add(mesh); strapMeshes.push(mesh); }
+  const metal0 = new THREE.MeshStandardMaterial({ color: metalCol(), metalness: 0.9, roughness: 0.25, side: THREE.DoubleSide });
+  for (const d of R.drawn) { const mesh = new THREE.Mesh(ribbon(d.pts, d.chain ? 0.6 : w), d.chain ? metal0 : leather(false)); mesh.userData.key = d.key; mesh.userData.chain = !!d.chain; harnGrp.add(mesh); strapMeshes.push(mesh); }
   const metal = new THREE.MeshStandardMaterial({ color: metalCol(), metalness: 0.85, roughness: 0.28 });
   for (const n of R.nodes) {
     let mesh;
@@ -307,7 +311,7 @@ function buildHarness() {
   }
   paintStraps();
 }
-function paintStraps() { for (const m of strapMeshes) { const hi = !!hover && hover.includes(m.userData.key); if (m.userData.hi !== hi) { m.material.dispose(); m.material = leather(hi); m.userData.hi = hi; } } draw(); }
+function paintStraps() { for (const m of strapMeshes) { if (m.userData.chain) continue; const hi = !!hover && hover.includes(m.userData.key); if (m.userData.hi !== hi) { m.material.dispose(); m.material = leather(hi); m.userData.hi = hi; } } draw(); }
 // --- Maus: drehen, zoomen, Ringe ziehen ---
 function bindPointer(cv) {
   const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
