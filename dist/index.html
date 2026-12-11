@@ -34,6 +34,8 @@ button.pri{border-color:var(--acc);color:var(--acc2)}
 .f input{font:inherit;font-size:16px;width:100%;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--sf2);color:var(--ink);text-align:right}
 .f input:focus{border-color:var(--acc);outline:none}
 details summary{cursor:pointer;color:var(--mut);font-size:13px;margin:6px 0}
+.f.wide{grid-template-columns:110px minmax(0,1fr)}.f select{font:inherit;font-size:14px;width:100%;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--sf2);color:var(--ink)}
+.matnote{margin:-2px 0 8px;font-size:12px}.sw{display:flex;gap:5px;flex-wrap:wrap}.sw button{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;background:var(--c);border:2px solid var(--line)}.sw button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--accbg)}
 .chk{font-size:13px;color:var(--mut);display:grid;grid-template-columns:1fr auto auto;gap:2px 10px}
 .chk b{font-weight:500;color:var(--ok);text-align:right}
 main{padding:18px clamp(14px,2vw,28px) 40px;display:flex;flex-direction:column;gap:16px}
@@ -43,6 +45,8 @@ main{padding:18px clamp(14px,2vw,28px) 40px;display:flex;flex-direction:column;g
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
 .ov{position:absolute;left:12px;bottom:10px;right:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;pointer-events:none;font-size:12px;color:var(--mut)}
 .ov .seg{pointer-events:auto}.ov button{min-height:34px;padding:4px 10px;font-size:13px;background:var(--sf)}
+.edtools{position:absolute;left:12px;top:10px}.edtools button{min-height:34px;padding:4px 10px;font-size:13px;background:var(--sf)}
+.edit{position:absolute;left:12px;top:54px;width:230px;background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;display:grid;gap:6px;max-height:calc(100% - 110px);overflow:auto}.edit p{margin:0;color:var(--mut)}.edit .ef{display:flex;gap:6px;align-items:center;justify-content:space-between}.edit input[type=number]{width:70px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--sf2);color:var(--ink);text-align:right}.edit input[type=text],.edit select{width:130px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--sf2);color:var(--ink)}.edit button{min-height:30px;padding:3px 8px;font-size:12.5px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .tile{background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .tile .k{font-size:12px;color:var(--mut)}.tile .v{font-size:26px;font-weight:600;line-height:1.2;white-space:nowrap}.tile .n{font-size:12px;color:var(--mut)}
@@ -89,16 +93,19 @@ textarea{width:100%;min-height:90px;font:12px ui-monospace,monospace;background:
 </aside>
 <main>
   <div class="bar" id="tpls"></div>
-  <div class="sub" style="margin:-6px 0 0">Ziehen: drehen · Mausrad: zoomen · Ring anfassen: verschieben · Ring mit Umschalt-Taste ziehen: ganzen Gurt in der Höhe verschieben</div>
+  <div class="sub" style="margin:-6px 0 0">Ziehen: drehen · Mausrad: zoomen · Ring anfassen: verschieben · Ring mit Umschalt-Taste ziehen: ganzen Gurt in der Höhe verschieben · Anklicken: bearbeiten</div>
   <div class="stage" id="stage"><div class="loading" id="loading">3D-Ansicht wird geladen …</div>
+    <div class="edtools seg"><button data-mode="move" class="on">Verschieben</button><button data-mode="insert">Ring einfügen</button><button data-mode="connect">Riemen ziehen</button></div>
+    <div class="edit" id="edit"></div>
     <div class="ov"><span id="hint" hidden>Ziehen: drehen · Mausrad: zoomen · Ring anfassen: verschieben · mit Umschalt-Taste: ganzen Gurt in der Höhe verschieben</span>
       <div class="seg"><button data-v="0">Vorne</button><button data-v="90">Seite</button><button data-v="180">Hinten</button><button id="sym" class="on">Symmetrisch</button><button id="reset">Ringe zurücksetzen</button></div></div>
   </div>
   <div class="tiles" id="tiles"></div>
   <div class="two">
     <div class="card"><h2>Zuschnittliste</h2>
-      <div class="scroll"><table><thead><tr><th>#</th><th>Riemen</th><th class="r">Laufweg</th><th class="r">− Ring/Schnalle</th><th class="r">+ Umschlag/Zunge</th><th class="r">+ Zugabe</th><th class="r">Zuschnitt</th><th class="r">Stk.</th></tr></thead><tbody id="cut"></tbody></table></div>
-      <div class="note">Laufweg = straffer Weg über den Körper von Ringmitte zu Ringmitte (Gurte: wie ein Maßband auf ihrer Höhe). Abgezogen wird der Ringradius, dazu kommen der Umschlag zum Vernieten bzw. an der Schnalle die Lochreihe und die Zungenspitze. Richtwerte: vor dem Zuschneiden mit Probestreifen testen.</div>
+      <div class="scroll"><table><thead><tr><th>#</th><th>Riemen</th><th class="r">Breite</th><th class="r">Laufweg</th><th class="r">− Ring/Schnalle</th><th class="r">+ Umschlag/Zunge</th><th class="r">+ Zugabe</th><th class="r">Zuschnitt</th><th class="r">Stk.</th></tr></thead><tbody id="cut"></tbody></table></div>
+      <div class="note">Laufweg = straffer Weg über den Körper von Ringmitte zu Ringmitte (Gurte: wie ein Maßband auf ihrer Höhe). Abgezogen wird der Ringradius, dazu kommen der Umschlag zum Vernieten bzw. an der Schnalle die Lochreihe und die Zungenspitze. In „+ Zugabe“ steckt auch die Dehnung des Materials (weiches und elastisches Material wird kürzer zugeschnitten). Ketten hängen in Bögen und werden ohne Lederzugaben gerechnet. Richtwerte: vor dem Zuschneiden mit Probestreifen testen.</div>
+      <div class="note" id="contour"></div>
       <div class="bar" style="padding:0 16px 14px"><button id="cpCsv">Zuschnittliste kopieren (CSV)</button></div>
     </div>
     <div class="card"><h2>Beschläge</h2><div class="hw" id="hw"></div></div>
@@ -117,6 +124,7 @@ const v3 = {
   add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
   mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
   len: (a) => Math.hypot(a[0], a[1], a[2]),
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
   norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
 };
@@ -294,6 +302,11 @@ function pushOut(body, p, off) {
     const th = Math.atan2(dx, dz), r = Math.hypot(dx, dz), R = S.r(th, p[1]) + off;
     if (r >= R) continue;
     if (R - r < bd) { bd = R - r; best = [c[0] + R * Math.sin(th), p[1], c[1] + R * Math.cos(th)]; }
+    // Schulterdach: oben liegt die Fläche oft näher als seitlich, dann nach oben schieben (Riemen liegt auf der Schulter)
+    for (let dy = 0.25; dy < Math.min(bd, 6) && p[1] + dy <= S.ymax; dy += 0.25) {
+      const c2 = S.c(p[1] + dy), r2 = Math.hypot(p[0] - c2[0], p[2] - c2[1]), th2 = Math.atan2(p[0] - c2[0], p[2] - c2[1]);
+      if (r2 >= S.r(th2, p[1] + dy) + off) { if (dy < bd) { bd = dy; best = [p[0], p[1] + dy, p[2]]; } break; }
+    }
     if (S.bottom && p[1] < S.ymin + 1.5) { const d = p[1] - (S.ymin - off); if (d >= 0 && d < bd) { bd = d; best = [p[0], S.ymin - off, p[2]]; } }
   }
   return best;
@@ -337,8 +350,8 @@ function tautPath(body, pts, off) {
     for (let i = 0; i < n; i++) {
       const t = i / n;
       let q;
-      if (A.s === B.s) { // auf der Oberfläche interpolieren, damit der Start nicht durch den Körper geht
-        let dth = B.th - A.th; if (dth > Math.PI) dth -= 2 * Math.PI; if (dth < -Math.PI) dth += 2 * Math.PI;
+      let dth = B.th - A.th; if (dth > Math.PI) dth -= 2 * Math.PI; if (dth < -Math.PI) dth += 2 * Math.PI;
+      if (A.s === B.s && body.surfs[A.s] && Math.abs(dth) < 150 * DEG) { // auf der Oberfläche interpolieren; fast gegenüber (Schritt): Sehne nach außen projizieren
         q = surfPoint(body, A.s, A.th + dth * t, lerp(A.y, B.y, t), off + 0.5);
       } else q = project(body, v3.add(A.p, v3.mul(v3.sub(B.p, A.p), t)), off);
       P.push(q); fixed.push(i === 0);
@@ -430,6 +443,8 @@ T.full.straps.push({ name: 'Beinsteg', a: 'hL', b: 'gL', side: 'L' }, { name: 'B
 const UA = (side, dy = -3) => ({ s: 'T', th: side * 100, ref: 'yA', dy }); // unter dem Arm durch
 const ring = (id, o) => ({ id, type: 'ring', ...o }), buckle = (id, o) => ({ id, type: 'buckle', ...o });
 const pair = (name, a, b, extra = {}) => [{ name, a: a + 'L', b: b + 'L', side: 'L', ...extra, via: extra.via && extra.via(1) }, { name, a: a + 'R', b: b + 'R', side: 'R', ...extra, via: extra.via && extra.via(-1) }];
+// Bogen um den Brustpunkt: Zwischenpunkte für straffe Riemen (rIn zur Mitte hin, rOut nach außen, ry senkrecht)
+const cupArc = (sd, angles, rIn = 8, rOut = 6.5, ry = 7) => angles.map((a) => { const c = Math.cos(a * DEG); return { s: 'T', bx: sd * (1 + c * (c < 0 ? rIn : rOut) / 9), ref: 'yB', dy: ry * Math.sin(a * DEG) }; });
 const COLLAR = { id: 'col', name: 'Halsband', s: 'T', ref: 'yN', dy: 2 };
 const loopLR = (id, name, ref, dy) => [{ id: id + 'L', name, s: 'L', ref, dy, side: 'L' }, { id: id + 'R', name, s: 'R', ref, dy, side: 'R' }];
 
@@ -446,13 +461,12 @@ T.halsKreuz = {
     ...pair('Kreuz unten', 'x', 'v').map((q) => ({ ...q, a: 'x' })), ...pair('Seitensteg', 's', 's2')],
 };
 T.rueckenX = {
-  name: 'Rücken-X-Träger', group: 'Vorbilder', hint: 'breite Träger, X auf dem Rücken, vorn zum tiefen Ring',
-  loops: [],
-  nodes: [ring('bk', { s: 'T', th: 180, ref: 'yS', dy: -5 }), ring('fL', { s: 'T', th: 35, ref: 'yA', dy: 4 }), ring('fR', { s: 'T', th: -35, ref: 'yA', dy: 4 }),
-    ring('lo', { s: 'T', th: 0, ref: 'yC', dy: 4 })],
-  straps: [...pair('Schulterträger', 'f', 'bk', { via: (sd) => [SH(sd)] }).map((q) => ({ ...q, b: 'bk' })),
-    ...pair('Seitenriemen', 'f', 'bk', { via: (sd) => [UA(sd)] }).map((q) => ({ ...q, b: 'bk' })),
-    ...pair('Frontträger', 'f', 'lo').map((q) => ({ ...q, b: 'lo' }))],
+  name: 'Rücken-X-Träger', hint: 'Träger vom Taillenring vorn über die Schultern, X mit Ring auf dem Rücken, Taillengurt',
+  loops: [{ id: 'wb', name: 'Taillengurt', s: 'T', ref: 'yW', dy: 0 }],
+  nodes: [ring('lo', { loop: 'wb', th: 0, d: 30 }), ring('kL', { loop: 'wb', th: 140 }), ring('kR', { loop: 'wb', th: -140 }), buckle('wB', { loop: 'wb', th: 75 }),
+    ring('bk', { s: 'T', th: 180, ref: 'yA', dy: -4, d: 30 })],
+  straps: [...pair('Träger vorn', 'lo', 'bk', { via: (sd) => [{ s: 'T', bx: sd * 0.35, ref: 'yUB', dy: 3 }, { s: 'T', bx: sd * 0.95, ref: 'yB', dy: 9 }, SH(sd)] }).map((q) => ({ ...q, a: 'lo', b: 'bk' })),
+    { name: 'Rücken-X unten', a: 'bk', b: 'kR', side: 'R' }, { name: 'Rücken-X unten', a: 'bk', b: 'kL', side: 'L' }],
 };
 T.herzring = {
   name: 'Herzring-Body', group: 'Vorbilder', hint: 'Neckholder-X, Brustrahmen, Unterbrust- und Taillenband, Strumpfbänder, Kette',
@@ -475,16 +489,22 @@ T.schleife = {
   straps: [{ name: 'Mittelsteg', a: 'cF', b: 'wF', via: [{ s: 'T', th: 0, ref: 'yB', dy: 0 }] }, { name: 'Beinsteg', a: 'wF', b: 'gL', side: 'L' }, { name: 'Beinsteg', a: 'wF', b: 'gR', side: 'R' }],
 };
 T.oring = {
-  name: 'O-Ring-Body', group: 'Vorbilder', hint: 'Neckholder-V zum Brustring, offene Cups, Taille, Strumpfbänder',
+  name: 'O-Ring-Body', hint: 'Neckholder zum Brustring, runde Cups, unter den Armen Gurt um den Rücken mit Steg zum Halsband, Taille, Strapse',
   loops: [COLLAR, { id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1 }, { id: 'wb', name: 'Taillenband', s: 'T', ref: 'yW', dy: 0 }, ...loopLR('lg', 'Strumpfband', 'yC', -14)],
-  nodes: [ring('cL', { loop: 'col', th: 25 }), ring('cR', { loop: 'col', th: -25 }), buckle('cB', { loop: 'col', th: 180 }),
-    ring('sc', { s: 'T', th: 0, ref: 'yB', dy: 1 }), ring('bsL', { loop: 'ubb', th: 70 }), ring('bsR', { loop: 'ubb', th: -70 }), ring('uc', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
+  nodes: [ring('cL', { loop: 'col', th: 25 }), ring('cR', { loop: 'col', th: -25 }), ring('cK', { loop: 'col', th: 180 }), buckle('cB', { loop: 'col', th: 120 }),
+    ring('sc', { s: 'T', th: 0, ref: 'yB', dy: 5, d: 30 }), ring('bsL', { loop: 'ubb', th: 62 }), ring('bsR', { loop: 'ubb', th: -62 }), ring('uc', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
+    ring('aL', { s: 'T', th: 98, ref: 'yA', dy: -5 }), ring('aR', { s: 'T', th: -98, ref: 'yA', dy: -5 }), ring('kb', { s: 'T', th: 180, ref: 'yA', dy: -5, d: 30 }),
     ring('wF', { loop: 'wb', th: 0 }), ring('wL', { loop: 'wb', th: 60 }), ring('wR', { loop: 'wb', th: -60 }), buckle('wB', { loop: 'wb', th: 180 }),
     ring('gL', { loop: 'lgL', th: 30 }), ring('gR', { loop: 'lgR', th: -30 }), buckle('gbL', { loop: 'lgL', th: 120 }), buckle('gbR', { loop: 'lgR', th: -120 })],
   straps: [...pair('Neckholder', 'c', 'sc').map((q) => ({ ...q, b: 'sc' })),
-    ...pair('Cup-Rahmen oben', 'sc', 'bs', { via: (sd) => [{ s: 'T', bx: sd * 1.1, ref: 'yB', dy: 8 }] }).map((q) => ({ ...q, a: 'sc' })),
+    ...pair('Cup-Rahmen', 'sc', 'bs', { via: (sd) => cupArc(sd, [150, 125, 100, 75, 50, 25, 0, -20], 8, 7, 8) }).map((q) => ({ ...q, a: 'sc' })),
+    ...pair('Seitensteg', 'bs', 'a'), ...pair('Rückengurt', 'a', 'kb').map((q) => ({ ...q, b: 'kb' })), { name: 'Rückensteg', a: 'kb', b: 'cK' },
     { name: 'Mittelsteg', a: 'sc', b: 'uc' }, { name: 'Bauchsteg', a: 'uc', b: 'wF' }, ...pair('Strapsband', 'w', 'g')],
 };
+T.oringDreieck = JSON.parse(JSON.stringify(T.oring));
+Object.assign(T.oringDreieck, { name: 'O-Ring-Body Dreieck', hint: 'wie O-Ring-Body, aber von unter den Armen direkt schräg zum Halsband (Dreieck auf dem Rücken)' });
+T.oringDreieck.nodes = T.oringDreieck.nodes.filter((n) => n.id !== 'kb');
+T.oringDreieck.straps = T.oringDreieck.straps.filter((q) => !['Rückengurt', 'Rückensteg'].includes(q.name)).concat(pair('Rückendreieck', 'a', 'cK').map((q) => ({ ...q, b: 'cK' })));
 T.yGurt = {
   name: 'Y-Brustgurt', group: 'Vorbilder', hint: 'Y vorn und hinten, Brustgurt mit Schnalle',
   loops: [{ id: 'cb', name: 'Brustgurt', s: 'T', ref: 'yUB', dy: 2 }],
@@ -534,9 +554,201 @@ T.kaefig = {
   straps: [{ name: 'Käfigsteg Mitte', a: 'c0', b: 't0' }, ...pair('Käfigsteg innen', 'c1', 't1'), ...pair('Käfigsteg außen', 'c2', 't2'),
     { name: 'Gurtkreuz', a: 'a1L', b: 'a2R', side: 'R' }, { name: 'Gurtkreuz', a: 'a1R', b: 'a2L', side: 'L' }],
 };
+
+// ---- weitere Vorbilder (Damen-Harnische aus Shop- und eBay-Suche; eigene Namen) ----
+const CH = (o) => ({ chain: true, ...o });
+const P = (s, th, ref, dy, extra) => ({ s, th, ref, dy, ...extra });
+T.kettenBody = {
+  name: 'Ketten-Body', hint: 'nur Kette: Halskette, Ring-X über der Brust, Mittelstrang zum Schritt, Hüftbögen',
+  loops: [{ id: 'col', name: 'Halskette', s: 'T', ref: 'yN', dy: 1, chain: true }],
+  nodes: [ring('cL', { loop: 'col', th: 35, d: 12 }), ring('cR', { loop: 'col', th: -35, d: 12 }), ring('cK', { loop: 'col', th: 180, d: 12 }),
+    ring('btL', { s: 'T', bx: 1.5, ref: 'yB', dy: 8, d: 15 }), ring('btR', { s: 'T', bx: -1.5, ref: 'yB', dy: 8, d: 15 }), ring('m', { s: 'T', th: 0, ref: 'yB', dy: -1, d: 18 }),
+    ring('usL', { s: 'T', th: 62, ref: 'yUB', dy: -1, d: 15 }), ring('usR', { s: 'T', th: -62, ref: 'yUB', dy: -1, d: 15 }), ring('uc', { s: 'T', th: 0, ref: 'yUB', dy: -2, d: 15 }),
+    ring('wF', { s: 'T', th: 0, ref: 'yW', dy: -4, d: 18 }), ring('hL', { s: 'T', th: 85, ref: 'yH', dy: 4, d: 15 }), ring('hR', { s: 'T', th: -85, ref: 'yH', dy: 4, d: 15 }), ring('bk', { s: 'T', th: 180, ref: 'yW', dy: 0, d: 15 }),
+    ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 3, d: 15 })],
+  straps: [CH({ name: 'Kette Hals–Brust', a: 'cL', b: 'btL', side: 'L' }), CH({ name: 'Kette Hals–Brust', a: 'cR', b: 'btR', side: 'R' }),
+    ...pair('Kette Brust-X oben', 'bt', 'm', { chain: true }).map((q) => ({ ...q, b: 'm' })), ...pair('Kette Cup außen', 'bt', 'us', { chain: true }),
+    ...pair('Kette Brust-X unten', 'm', 'us', { chain: true }).map((q) => ({ ...q, a: 'm' })), CH({ name: 'Kette Mittelstrang', a: 'm', b: 'uc' }), CH({ name: 'Kette Mittelstrang', a: 'uc', b: 'wF' }),
+    ...pair('Kette Flanke', 'us', 'h', { chain: true }), ...pair('Kette Hüftbogen', 'h', 'wF', { chain: true, sag: 6 }).map((q) => ({ ...q, b: 'wF' })),
+    CH({ name: 'Kette Schritt', a: 'wF', b: 'cr' }), ...pair('Kette Rückenbogen', 'h', 'bk', { chain: true }).map((q) => ({ ...q, b: 'bk' })), CH({ name: 'Kette Nacken–Rücken', a: 'cK', b: 'bk' })],
+};
+T.strapsStern = {
+  name: 'Strapsgürtel-Stern', hint: 'Neckholder, offene Cups, Taillen- und Hüftband mit Sternkreuz, vier Strapse',
+  loops: [{ id: 'col', name: 'Halsband', s: 'T', ref: 'yN', dy: 1, w: 12 }, { id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1, w: 12 },
+    { id: 'wb', name: 'Taillenband', s: 'T', ref: 'yW', dy: -2, w: 15 }, { id: 'hb', name: 'Hüftband', s: 'T', ref: 'yH', dy: 4, w: 15 }, ...loopLR('lg', 'Strumpfrand (Strumpf)', 'yC', -16).map((l) => ({ ...l, ghost: true }))],
+  nodes: [ring('cL', { loop: 'col', th: 30, d: 15 }), ring('cR', { loop: 'col', th: -30, d: 15 }), buckle('cB', { loop: 'col', th: 180 }),
+    ring('tL', { s: 'T', bx: 1.4, ref: 'yB', dy: 8, d: 15 }), ring('tR', { s: 'T', bx: -1.4, ref: 'yB', dy: 8, d: 15 }), ring('mc', { s: 'T', th: 0, ref: 'yB', dy: -3, d: 15 }),
+    ring('uL', { loop: 'ubb', th: 70, d: 15 }), ring('uR', { loop: 'ubb', th: -70, d: 15 }), ring('uc', { loop: 'ubb', th: 0, d: 15 }), buckle('uB', { loop: 'ubb', th: 180 }),
+    ring('w1L', { loop: 'wb', th: 45, d: 15 }), ring('w1R', { loop: 'wb', th: -45, d: 15 }), ring('w2L', { loop: 'wb', th: 100, d: 15 }), ring('w2R', { loop: 'wb', th: -100, d: 15 }), buckle('wB', { loop: 'wb', th: 180 }),
+    ring('h0', { loop: 'hb', th: 0, d: 15 }), ring('h1L', { loop: 'hb', th: 35, d: 15 }), ring('h1R', { loop: 'hb', th: -35, d: 15 }), ring('h2L', { loop: 'hb', th: 150, d: 15 }), ring('h2R', { loop: 'hb', th: -150, d: 15 }), buckle('hB', { loop: 'hb', th: 180 }),
+    { id: 'gfL', type: 'clip', loop: 'lgL', th: 0 }, { id: 'gfR', type: 'clip', loop: 'lgR', th: 0 }, { id: 'gbL', type: 'clip', loop: 'lgL', th: 170 }, { id: 'gbR', type: 'clip', loop: 'lgR', th: -170 }],
+  straps: [...pair('Neckholder', 'c', 't', { w: 12 }), ...pair('Cup oben', 't', 'mc', { w: 12 }).map((q) => ({ ...q, b: 'mc' })), ...pair('Cup außen', 't', 'u', { w: 12 }),
+    { name: 'Mittelsteg', a: 'mc', b: 'uc', w: 12 }, ...pair('Seitensteg', 'u', 'w1', { w: 12 }),
+    { name: 'Sternkreuz', a: 'w1L', b: 'h1R', side: 'R', w: 12 }, { name: 'Sternkreuz', a: 'w1R', b: 'h1L', side: 'L', w: 12 }, { name: 'Sternsteg', a: 'w1L', b: 'h0', side: 'L', w: 12 }, { name: 'Sternsteg', a: 'w1R', b: 'h0', side: 'R', w: 12 },
+    ...pair('Flankensteg', 'w2', 'h1', { w: 12 }), ...pair('Straps vorn', 'h1', 'gf', { w: 12 }), ...pair('Straps hinten', 'h2', 'gb', { w: 12 })],
+};
+T.riemenBikini = {
+  name: 'Riemen-Bikini', hint: 'Träger zum Unterbrustband mit Schnalle vorn, Hüftgurt mit Käfig im Schritt',
+  loops: [{ id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: 0 }, { id: 'hb', name: 'Hüftgurt', s: 'T', ref: 'yC', dy: 9 }],
+  nodes: [buckle('uS', { loop: 'ubb', th: 0 }), ring('fL', { loop: 'ubb', th: 30 }), ring('fR', { loop: 'ubb', th: -30 }), ring('kL', { loop: 'ubb', th: 155 }), ring('kR', { loop: 'ubb', th: -155 }),
+    ring('hF', { loop: 'hb', th: 0 }), ring('hL', { loop: 'hb', th: 28 }), ring('hR', { loop: 'hb', th: -28 }), buckle('hB', { loop: 'hb', th: 180 }),
+    { id: 'qL', type: 'rivet', s: 'T', th: 14, ref: 'yC', dy: 4.5 }, { id: 'qR', type: 'rivet', s: 'T', th: -14, ref: 'yC', dy: 4.5 }, { id: 'qM', type: 'rivet', s: 'T', th: 0, ref: 'yC', dy: 4.5 }, ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 0.5 })],
+  straps: [...pair('Träger', 'f', 'k', { via: (sd) => [SH(sd)] }), ...pair('Käfig seitlich', 'h', 'q'), { name: 'Käfig quer', a: 'qL', b: 'qM', side: 'L' }, { name: 'Käfig quer', a: 'qR', b: 'qM', side: 'R' },
+    { name: 'Käfig Mitte', a: 'hF', b: 'qM' }, { name: 'Schrittsteg', a: 'qM', b: 'cr' }, ...pair('Schrittriemen', 'q', 'cr').map((q) => ({ ...q, b: 'cr' }))],
+};
+T.kettenBikini = {
+  name: 'Ketten-Bikini', hint: 'Kettentop mit Ringreihe unter der Brust, Hüftkette mit Ringen und Schrittkette',
+  loops: [{ id: 'col', name: 'Halskette', s: 'T', ref: 'yN', dy: 0, chain: true }, { id: 'ubb', name: 'Unterbrustkette', s: 'T', ref: 'yUB', dy: 0, chain: true }, { id: 'hb', name: 'Hüftkette', s: 'T', ref: 'yH', dy: 7, chain: true }],
+  nodes: [ring('cL', { loop: 'col', th: 40, d: 12 }), ring('cR', { loop: 'col', th: -40, d: 12 }),
+    ring('u0', { loop: 'ubb', th: 0, d: 18 }), ring('u1L', { loop: 'ubb', th: 25, d: 15 }), ring('u1R', { loop: 'ubb', th: -25, d: 15 }), ring('u2L', { loop: 'ubb', th: 55, d: 15 }), ring('u2R', { loop: 'ubb', th: -55, d: 15 }),
+    ring('tL', { s: 'T', bx: 1.6, ref: 'yB', dy: 7, d: 12 }), ring('tR', { s: 'T', bx: -1.6, ref: 'yB', dy: 7, d: 12 }),
+    ring('h0', { loop: 'hb', th: 0, d: 18 }), ring('h1L', { loop: 'hb', th: 20, d: 15 }), ring('h1R', { loop: 'hb', th: -20, d: 15 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 2, d: 12 })],
+  straps: [...pair('Kette Hals–Cup', 'c', 't', { chain: true }), ...pair('Kette Cup innen', 't', 'u1', { chain: true, sag: 1.5 }), ...pair('Kette Cup außen', 't', 'u2', { chain: true, sag: 1.5 }),
+    ...pair('Kette Bogen unter Brust', 'u1', 'u2', { chain: true, sag: 2.5 }), ...pair('Kette Hüftbogen', 'h1', 'h0', { chain: true, sag: 3 }).map((q) => ({ ...q, b: 'h0' })), { name: 'Kette Schritt', a: 'h0', b: 'cr', chain: true }],
+};
+T.kettenLeiter = {
+  name: 'Ketten-Leiter', hint: 'Neckholder aus Kette, Ringsäule vorn mit waagrechten Kettenbögen, Kettenslip',
+  loops: [{ id: 'col', name: 'Halskette', s: 'T', ref: 'yN', dy: 0, chain: true }, { id: 'ubb', name: 'Unterbrustkette', s: 'T', ref: 'yUB', dy: -1, chain: true }, { id: 'hb', name: 'Hüftkette', s: 'T', ref: 'yH', dy: 6, chain: true }],
+  nodes: [ring('cL', { loop: 'col', th: 45, d: 12 }), ring('cR', { loop: 'col', th: -45, d: 12 }), ring('r1', { s: 'T', th: 0, ref: 'yA', dy: 2, d: 18 }), ring('r2', { s: 'T', th: 0, ref: 'yB', dy: 4, d: 18 }), ring('r3', { s: 'T', th: 0, ref: 'yB', dy: -3, d: 18 }),
+    ring('u0', { loop: 'ubb', th: 0, d: 18 }), ring('sL', { loop: 'ubb', th: 75, d: 12 }), ring('sR', { loop: 'ubb', th: -75, d: 12 }),
+    ring('a1L', { s: 'T', th: 60, ref: 'yA', dy: 1, d: 10 }), ring('a1R', { s: 'T', th: -60, ref: 'yA', dy: 1, d: 10 }),
+    ring('h0', { loop: 'hb', th: 0, d: 15 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 2, d: 12 })],
+  straps: [...pair('Kette Neckholder', 'c', 'r1', { chain: true }).map((q) => ({ ...q, b: 'r1' })), { name: 'Kettensäule', a: 'r1', b: 'r2', chain: true }, { name: 'Kettensäule', a: 'r2', b: 'r3', chain: true }, { name: 'Kettensäule', a: 'r3', b: 'u0', chain: true },
+    ...pair('Kette Armausschnitt', 'a1', 's', { chain: true }), ...pair('Kettenbogen 1', 'r1', 'a1', { chain: true, sag: 1 }).map((q) => ({ ...q, a: 'r1' })),
+    ...pair('Kettenbogen 2', 'r2', 's', { chain: true, sag: 3 }).map((q) => ({ ...q, a: 'r2', via: [{ s: 'T', th: (q.side === 'L' ? 1 : -1) * 62, ref: 'yB', dy: 4 }] })),
+    ...pair('Kettenbogen 3', 'r3', 's', { chain: true, sag: 2 }).map((q) => ({ ...q, a: 'r3' })), { name: 'Kette Schritt', a: 'h0', b: 'cr', chain: true }],
+};
+T.halsbandKette = {
+  name: 'Halsband-Kettengeschirr', hint: 'breites Halsband mit Ziernieten und Hängering, Kettenbögen zum Ledergurt unter der Brust',
+  loops: [{ id: 'col', name: 'Halsband breit', s: 'T', ref: 'yN', dy: 1, w: 40, studs: 8 }, { id: 'ubb', name: 'Unterbrustgurt', s: 'T', ref: 'yUB', dy: -3, w: 25 }],
+  nodes: [{ id: 'cF', type: 'dring', loop: 'col', th: 0, d: 30 }, ring('cL', { loop: 'col', th: 50, d: 15 }), ring('cR', { loop: 'col', th: -50, d: 15 }), ring('ckL', { loop: 'col', th: 120, d: 15 }), ring('ckR', { loop: 'col', th: -120, d: 15 }), buckle('cB', { loop: 'col', th: 180 }),
+    ring('m', { s: 'T', th: 0, ref: 'yB', dy: 0, d: 25 }), ring('u0', { loop: 'ubb', th: 0, d: 20 }), ring('uL', { loop: 'ubb', th: 85, d: 20 }), ring('uR', { loop: 'ubb', th: -85, d: 20 }),
+    ring('ubL', { loop: 'ubb', th: 140, d: 20 }), ring('ubR', { loop: 'ubb', th: -140, d: 20 }), buckle('uB', { loop: 'ubb', th: 180 })],
+  straps: [...pair('Kette Hals–Mitte', 'c', 'm', { chain: true }).map((q) => ({ ...q, b: 'm' })), { name: 'Kette Mitte–Gurt', a: 'm', b: 'u0', chain: true },
+    ...pair('Kette außen', 'c', 'u', { chain: true, via: (sd) => [{ s: 'T', th: sd * 72, ref: 'yA', dy: 0 }] }), ...pair('Kette Rücken', 'ck', 'ub', { chain: true }),
+    ...pair('Hängekette', 'u', 'u0', { chain: true, sag: 9 }).map((q) => ({ ...q, b: 'u0' }))],
+};
+T.dreiring = {
+  name: 'Dreiring-Neckholder', hint: 'Nackenträger, zwei große Brustringe mit Mittelring, Ringsteg zum breiten Taillengurt',
+  loops: [{ id: 'nk', name: 'Nackenträger', s: 'T', ref: 'yN', dy: -1 }, { id: 'wb', name: 'Taillengurt breit', s: 'T', ref: 'yW', dy: 0, w: 50 }],
+  nodes: [ring('nL', { loop: 'nk', th: 40 }), ring('nR', { loop: 'nk', th: -40 }), buckle('nB', { loop: 'nk', th: 180 }),
+    ring('bL', { s: 'T', bx: 1, ref: 'yB', dy: 0, d: 90, wire: 6 }), ring('bR', { s: 'T', bx: -1, ref: 'yB', dy: 0, d: 90, wire: 6 }), ring('mc', { s: 'T', th: 0, ref: 'yB', dy: 0, d: 25 }),
+    ring('lo', { s: 'T', th: 0, ref: 'yUB', dy: -2, d: 30 }), ring('wF', { loop: 'wb', th: 0, d: 25 }), ring('kL', { s: 'T', th: 150, ref: 'yUB', dy: 0 }), ring('kR', { s: 'T', th: -150, ref: 'yUB', dy: 0 }), buckle('wB', { loop: 'wb', th: 180 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 2 })],
+  straps: [...pair('Halsträger', 'n', 'b'), ...pair('Ringsteg', 'b', 'mc').map((q) => ({ ...q, b: 'mc' })), { name: 'Mittelsteg', a: 'mc', b: 'lo' }, { name: 'Bauchsteg', a: 'lo', b: 'wF' },
+    ...pair('Ring–Rücken', 'b', 'k', { via: (sd) => [UA(sd, -8)] }), { name: 'Rückenband', a: 'kL', b: 'kR', via: [{ s: 'T', th: 180, ref: 'yUB', dy: 0 }] }, { name: 'Schrittriemen', a: 'wF', b: 'cr' }],
+};
+T.ringBH = {
+  name: 'Ring-BH', hint: 'runde Leder-Cuprahmen, Mittelring und Seitenringe, Doppelband unter der Brust, Träger',
+  loops: [{ id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: 1 }, { id: 'ub2', name: 'Unterbrustband unten', s: 'T', ref: 'yUB', dy: -2.5 }],
+  nodes: [ring('c', { s: 'T', th: 0, ref: 'yB', dy: 0, d: 30 }), ring('oL', { s: 'T', bx: 1.72, ref: 'yB', dy: 0, d: 30 }), ring('oR', { s: 'T', bx: -1.72, ref: 'yB', dy: 0, d: 30 }),
+    { id: 'tL', type: 'rivet', s: 'T', bx: 1, ref: 'yB', dy: 7 }, { id: 'tR', type: 'rivet', s: 'T', bx: -1, ref: 'yB', dy: 7 },
+    ring('u0', { loop: 'ubb', th: 0 }), ring('sL', { loop: 'ubb', th: 85 }), ring('sR', { loop: 'ubb', th: -85 }),
+    ring('kL', { loop: 'ubb', th: 150 }), ring('kR', { loop: 'ubb', th: -150 }), buckle('uB', { loop: 'ubb', th: 180 }), ring('v0', { loop: 'ub2', th: 0 }), buckle('vB', { loop: 'ub2', th: 180 })],
+  straps: [...pair('Cuprahmen oben innen', 't', 'c', { via: (sd) => cupArc(sd, [130]) }).map((q) => ({ ...q, b: 'c' })), ...pair('Cuprahmen oben außen', 't', 'o', { via: (sd) => cupArc(sd, [50]) }),
+    ...pair('Cuprahmen unten', 'o', 'c', { via: (sd) => cupArc(sd, [-35, -70, -110, -145]) }).map((q) => ({ ...q, b: 'c' })), ...pair('Cup Mitte', 'o', 'c').map((q) => ({ ...q, b: 'c' })),
+    ...pair('Seitensteg', 'o', 's'), ...pair('Träger', 't', 'k', { via: (sd) => [SH(sd)] }), { name: 'Mittelsteg', a: 'c', b: 'u0' }, { name: 'Mittelsteg unten', a: 'u0', b: 'v0' }],
+};
+T.kettenSchleier = {
+  name: 'Halsband mit Kettenschleier', hint: 'Halsband mit Ring, Lederstreben, Kettendreiecke und hängende Ketten am Unterbrustgurt',
+  loops: [{ id: 'col', name: 'Halsband', s: 'T', ref: 'yN', dy: 1, w: 30, studs: 4 }, { id: 'ubb', name: 'Unterbrustgurt', s: 'T', ref: 'yUB', dy: -1, w: 25 }],
+  nodes: [ring('cF', { loop: 'col', th: 0, d: 20 }), ring('cL', { loop: 'col', th: 60, d: 15 }), ring('cR', { loop: 'col', th: -60, d: 15 }), buckle('cB', { loop: 'col', th: 180 }),
+    ring('m', { s: 'T', th: 0, ref: 'yB', dy: 5, d: 25 }), ring('sL', { s: 'T', th: 75, ref: 'yA', dy: -3, d: 15 }), ring('sR', { s: 'T', th: -75, ref: 'yA', dy: -3, d: 15 }),
+    ring('u0', { loop: 'ubb', th: 0, d: 20 }), ring('uL', { loop: 'ubb', th: 45, d: 15 }), ring('uR', { loop: 'ubb', th: -45, d: 15 }), ring('u2L', { loop: 'ubb', th: 95, d: 15 }), ring('u2R', { loop: 'ubb', th: -95, d: 15 }), buckle('uB', { loop: 'ubb', th: 180 })],
+  straps: [{ name: 'Lederstrebe', a: 'cF', b: 'm', w: 15 }, ...pair('Lederstrebe seitlich', 'c', 's', { w: 15 }),
+    ...pair('Kette Mitte–Seite', 'm', 's', { chain: true, sag: 2 }).map((q) => ({ ...q, a: 'm' })), ...pair('Kette Seite–Gurt', 's', 'u2', { chain: true }), { name: 'Kette Mitte–Gurt', a: 'm', b: 'u0', chain: true },
+    ...pair('Kettenschleier oben', 'u', 'u2', { chain: true, sag: 3 }), ...pair('Kettenschleier unten', 'u', 'u2', { chain: true, sag: 6 }), ...pair('Kettenschleier Mitte', 'u0', 'u', { chain: true, sag: 4 }).map((q) => ({ ...q, a: 'u0' }))],
+};
+T.leiterBody = {
+  name: 'Leiter-Body', hint: 'Y-Träger, drei Quergurte mit Mittelringen, Mittelsteg durch den Schritt zum Rücken',
+  loops: [{ id: 'q1', name: 'Quergurt Brust', s: 'T', ref: 'yB', dy: 3 }, { id: 'q2', name: 'Quergurt Unterbrust', s: 'T', ref: 'yUB', dy: -2 }, { id: 'q3', name: 'Quergurt Taille', s: 'T', ref: 'yW', dy: -3 }],
+  nodes: [ring('y', { s: 'T', th: 0, ref: 'yA', dy: 3 }), ring('yk', { s: 'T', th: 180, ref: 'yA', dy: 0 }),
+    ring('a1', { loop: 'q1', th: 0 }), buckle('b1', { loop: 'q1', th: 180 }), ring('a2', { loop: 'q2', th: 0 }), buckle('b2', { loop: 'q2', th: 180 }),
+    ring('a3', { loop: 'q3', th: 0 }), ring('k3', { loop: 'q3', th: 180 }), buckle('b3', { loop: 'q3', th: 100 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 2 })],
+  straps: [{ name: 'Y-Träger', a: 'y', b: 'yk', via: [SH(1)], side: 'L' }, { name: 'Y-Träger', a: 'y', b: 'yk', via: [SH(-1)], side: 'R' },
+    { name: 'Mittelsteg', a: 'y', b: 'a1' }, { name: 'Mittelsteg', a: 'a1', b: 'a2' }, { name: 'Mittelsteg', a: 'a2', b: 'a3' }, { name: 'Rückensteg', a: 'yk', b: 'k3' },
+    { name: 'Schrittriemen vorn', a: 'a3', b: 'cr' }, { name: 'Schrittriemen hinten', a: 'cr', b: 'k3', via: [{ crotch: true, z: 1 }, { crotch: true, z: -4 }] }],
+};
+T.kettenNetz = {
+  name: 'Ketten-Netz', hint: 'Kettenrock mit Ringknoten auf drei Ebenen, Bögen und Fransen an der Hüfte',
+  loops: [{ id: 'col', name: 'Halskette', s: 'T', ref: 'yN', dy: 0, chain: true }, { id: 'ubb', name: 'Unterbrustkette', s: 'T', ref: 'yUB', dy: 0, chain: true }, { id: 'hb', name: 'Hüftkette', s: 'T', ref: 'yH', dy: 4, chain: true }],
+  nodes: [ring('cL', { loop: 'col', th: 40, d: 12 }), ring('cR', { loop: 'col', th: -40, d: 12 }), ring('tL', { s: 'T', bx: 1.4, ref: 'yB', dy: 8, d: 15 }), ring('tR', { s: 'T', bx: -1.4, ref: 'yB', dy: 8, d: 15 }),
+    ring('u0', { loop: 'ubb', th: 0, d: 20 }), ring('uL', { loop: 'ubb', th: 45, d: 15 }), ring('uR', { loop: 'ubb', th: -45, d: 15 }), ring('u2L', { loop: 'ubb', th: 100, d: 15 }), ring('u2R', { loop: 'ubb', th: -100, d: 15 }),
+    ring('w0', { s: 'T', th: 0, ref: 'yW', dy: -2, d: 20 }), ring('wL', { s: 'T', th: 70, ref: 'yW', dy: -3, d: 15 }), ring('wR', { s: 'T', th: -70, ref: 'yW', dy: -3, d: 15 }),
+    ring('h0', { loop: 'hb', th: 0, d: 15 }), ring('hL', { loop: 'hb', th: 35, d: 15 }), ring('hR', { loop: 'hb', th: -35, d: 15 }),
+    { id: 'f1L', type: 'end', s: 'T', th: 10, ref: 'yC', dy: 0 }, { id: 'f1R', type: 'end', s: 'T', th: -10, ref: 'yC', dy: 0 }, { id: 'f2L', type: 'end', s: 'T', th: 30, ref: 'yC', dy: 2 }, { id: 'f2R', type: 'end', s: 'T', th: -30, ref: 'yC', dy: 2 }],
+  straps: [...pair('Kette Hals–Brust', 'c', 't', { chain: true }), ...pair('Kette Cup', 't', 'u', { chain: true, sag: 1.5 }), ...pair('Kette Cup innen', 't', 'u0', { chain: true, sag: 1.5 }).map((q) => ({ ...q, b: 'u0' })),
+    { name: 'Kette Mitte', a: 'u0', b: 'w0', chain: true }, ...pair('Kette Diagonale', 'u', 'w', { chain: true }), ...pair('Kettenbogen Taille', 'w', 'w0', { chain: true, sag: 4 }).map((q) => ({ ...q, b: 'w0' })), ...pair('Kette Flanke', 'u2', 'w', { chain: true }),
+    { name: 'Kette Mitte unten', a: 'w0', b: 'h0', chain: true }, ...pair('Kette Diagonale unten', 'w', 'h', { chain: true }),
+    ...pair('Franse', 'h0', 'f1', { chain: true }).map((q) => ({ ...q, a: 'h0' })), ...pair('Franse', 'h', 'f2', { chain: true })],
+};
+T.hueftSchenkel = {
+  name: 'Hüftgeschirr mit Schenkelbändern', hint: 'Hüftgurt mit Rückenring, Riemen vorn und hinten zu den Schenkelbändern, D-Ringe für Fesseln',
+  loops: [{ id: 'hb', name: 'Hüftgurt', s: 'T', ref: 'yH', dy: 7, w: 25 }, ...loopLR('lg', 'Schenkelband', 'yC', -12).map((l) => ({ ...l, w: 25 }))],
+  nodes: [ring('hK', { loop: 'hb', th: 180, d: 30 }), ring('hFL', { loop: 'hb', th: 30 }), ring('hFR', { loop: 'hb', th: -30 }), { id: 'dL', type: 'dring', loop: 'hb', th: 95, d: 30 }, { id: 'dR', type: 'dring', loop: 'hb', th: -95, d: 30 },
+    ring('hBL', { loop: 'hb', th: 150 }), ring('hBR', { loop: 'hb', th: -150 }), buckle('hS', { loop: 'hb', th: 0 }),
+    ring('gfL', { loop: 'lgL', th: 20 }), ring('gfR', { loop: 'lgR', th: -20 }), ring('gkL', { loop: 'lgL', th: 160 }), ring('gkR', { loop: 'lgR', th: -160 }), buckle('gsL', { loop: 'lgL', th: 90 }), buckle('gsR', { loop: 'lgR', th: -90 })],
+  straps: [...pair('Schenkelriemen vorn', 'hF', 'gf'), ...pair('Schenkelriemen hinten', 'hB', 'gk')],
+};
+T.taillengurt = {
+  name: 'Breiter Taillengurt', hint: 'Taillengurt 60 mm mit D-Ringen und Frontring, schmaler Gurt darüber',
+  loops: [{ id: 'wb', name: 'Taillengurt breit', s: 'T', ref: 'yW', dy: 0, w: 60, studs: 10 }, { id: 'w2', name: 'Aufgesetzter Gurt', s: 'T', ref: 'yW', dy: 0, w: 20 }],
+  nodes: [ring('wF', { loop: 'wb', th: 0, d: 40, wire: 6 }), { id: 'dL', type: 'dring', loop: 'wb', th: 70, d: 40 }, { id: 'dR', type: 'dring', loop: 'wb', th: -70, d: 40 }, { id: 'dkL', type: 'dring', loop: 'wb', th: 140, d: 40 }, { id: 'dkR', type: 'dring', loop: 'wb', th: -140, d: 40 },
+    { id: 'eL', type: 'rivet', loop: 'w2', th: 115 }, { id: 'eR', type: 'rivet', loop: 'w2', th: -115 }, buckle('wB1', { loop: 'w2', th: 160 }), buckle('wB2', { loop: 'w2', th: -160 })],
+  straps: [],
+};
+T.doppelTraeger = {
+  name: 'Doppelgurt mit H-Rücken', hint: 'Schulterträger als H auf dem Rücken, vorn zu zwei Gurten unter der Brust',
+  loops: [{ id: 'g1', name: 'Brustgurt oben', s: 'T', ref: 'yUB', dy: 1 }, { id: 'g2', name: 'Brustgurt unten', s: 'T', ref: 'yUB', dy: -3 }],
+  nodes: [ring('f1L', { loop: 'g1', th: 30 }), ring('f1R', { loop: 'g1', th: -30 }), ring('k1L', { loop: 'g1', th: 160 }), ring('k1R', { loop: 'g1', th: -160 }), buckle('b1', { loop: 'g1', th: 0 }),
+    ring('f2L', { loop: 'g2', th: 30 }), ring('f2R', { loop: 'g2', th: -30 }), ring('k2L', { loop: 'g2', th: 160 }), ring('k2R', { loop: 'g2', th: -160 }), buckle('b2', { loop: 'g2', th: 0 }),
+    ring('hL', { s: 'T', th: 165, ref: 'yA', dy: 3 }), ring('hR', { s: 'T', th: -165, ref: 'yA', dy: 3 })],
+  straps: [...pair('Schulterträger', 'f1', 'h', { via: (sd) => [SH(sd)] }), ...pair('Rückenträger', 'h', 'k1'), { name: 'H-Quersteg', a: 'hL', b: 'hR' }, ...pair('Steg vorn', 'f1', 'f2'), ...pair('Steg hinten', 'k1', 'k2')],
+};
+T.kreuzGanz = {
+  name: 'Kreuz-Ganzkörper', hint: 'Neckholder zum Brustring, Cuprahmen, Taillengurt, Diagonalen zu den Schenkelbändern',
+  loops: [COLLAR, { id: 'ubb', name: 'Unterbrustband', s: 'T', ref: 'yUB', dy: -1 }, { id: 'wb', name: 'Taillengurt', s: 'T', ref: 'yW', dy: -2 }, ...loopLR('lg', 'Schenkelband', 'yC', -10), ...loopLR('lg2', 'Schenkelband unten', 'yC', -15)],
+  nodes: [ring('cF', { loop: 'col', th: 0 }), buckle('cB', { loop: 'col', th: 180 }), ring('m', { s: 'T', th: 0, ref: 'yB', dy: 5, d: 30 }),
+    ring('uL', { loop: 'ubb', th: 70 }), ring('uR', { loop: 'ubb', th: -70 }), ring('u0', { loop: 'ubb', th: 0 }), buckle('uB', { loop: 'ubb', th: 180 }),
+    ring('w0', { loop: 'wb', th: 0 }), ring('wL', { loop: 'wb', th: 60 }), ring('wR', { loop: 'wb', th: -60 }), buckle('wB', { loop: 'wb', th: 180 }), ring('cr', { s: 'T', th: 0, ref: 'yC', dy: 3 }),
+    ring('gL', { loop: 'lgL', th: 30 }), ring('gR', { loop: 'lgR', th: -30 }), ring('g2L', { loop: 'lg2L', th: 30 }), ring('g2R', { loop: 'lg2R', th: -30 }), buckle('gbL', { loop: 'lgL', th: 120 }), buckle('gbR', { loop: 'lgR', th: -120 }), buckle('g2bL', { loop: 'lg2L', th: 120 }), buckle('g2bR', { loop: 'lg2R', th: -120 })],
+  straps: [{ name: 'Halssteg', a: 'cF', b: 'm' }, ...pair('Cuprahmen', 'm', 'u', { via: (sd) => cupArc(sd, [150, 125, 100, 75, 50, 25, 0, -20], 8, 7, 8) }).map((q) => ({ ...q, a: 'm' })), { name: 'Mittelsteg', a: 'm', b: 'u0' }, { name: 'Bauchsteg', a: 'u0', b: 'w0' },
+    { name: 'Diagonale', a: 'wL', b: 'cr', side: 'L' }, { name: 'Diagonale', a: 'wR', b: 'cr', side: 'R' }, ...pair('Schenkelsteg', 'w', 'g'), ...pair('Schenkelsteg unten', 'g', 'g2')],
+};
+const CATS = { grund: 'Grundformen', brust: 'Brust und Oberkörper', body: 'Body und Ganzkörper', kette: 'Ketten', guertel: 'Gurte und Hüfte' };
+const CAT = { bra: 'grund', cross: 'grund', body: 'grund', full: 'grund', halsKreuz: 'brust', rueckenX: 'brust', yGurt: 'brust', kaefig: 'brust', dreiring: 'brust', ringBH: 'brust', doppelTraeger: 'brust', halsbandKette: 'kette', kettenSchleier: 'kette', kettenY: 'kette', kettenSchmuck: 'kette', kettenBody: 'kette', kettenBikini: 'kette', kettenLeiter: 'kette', kettenNetz: 'kette', herzring: 'body', schleife: 'body', oring: 'body', oringDreieck: 'body', offen: 'body', doppelsteg: 'body', strapsStern: 'body', riemenBikini: 'body', leiterBody: 'body', kreuzGanz: 'body', hueftSchenkel: 'guertel', taillengurt: 'guertel' };
+for (const k in T) { T[k].cat = CAT[k] || 'body'; delete T[k].group; }
 const TEMPLATES = T;
 
-const DEFAULT_SET = { width: 20, thick: 3, ringD: 25, wire: 4, fold: 3, buckleLen: 3, holes: 5, holeGap: 2, tip: 4, ease: 1.5, fit: 0, rivets: 2, waste: 10 };
+const DEFAULT_SET = { width: 20, thick: 3, ringD: 25, wire: 4, fold: 3, buckleLen: 3, holes: 5, holeGap: 2, tip: 4, ease: 1.5, fit: 0, rivets: 2, waste: 10, mat: 'glatt', color: 'schwarz', metal: 'chrom', chainType: 'anker' };
+
+// ---------- Materialien ----------
+// stretch: Dehnung im Tragen in % (Riemen wird um len*stretch/(100+stretch) kürzer zugeschnitten)
+const MATERIALS = {
+  glatt: { name: 'Blankleder (Rind, pflanzlich gegerbt)', thick: 3, stretch: 0, rough: 0.5, clear: 0, stitch: true, color: 'schwarz', note: 'formstabil, ideal für tragende Riemen; Kanten schleifen und polieren' },
+  sattel: { name: 'Sattlerleder (kräftig)', thick: 4, stretch: 0, rough: 0.55, clear: 0, stitch: true, color: 'cognac', note: 'sehr steif, für breite Gurte und Halsbänder; vor dem Umschlagen anfeuchten' },
+  nappa: { name: 'Nappa (weich, chromgegerbt)', thick: 1.6, stretch: 2, rough: 0.62, clear: 0, stitch: true, color: 'schwarz', note: 'weich auf der Haut, dehnt sich etwas: wird 2 % kürzer zugeschnitten; doppelt legen oder füttern' },
+  lack: { name: 'Lackleder', thick: 1.4, stretch: 1, rough: 0.12, clear: 1, stitch: true, color: 'schwarz', note: 'Hochglanz, knickempfindlich: Umschläge nicht scharf falzen' },
+  wetlook: { name: 'Wetlook / Kunstleder', thick: 1.2, stretch: 3, rough: 0.2, clear: 0.6, stitch: true, color: 'schwarz', note: 'günstig, leicht dehnbar: 3 % kürzer; Umschläge nähen statt nieten' },
+  biothane: { name: 'Biothane (beschichtetes Gurtband)', thick: 2.5, stretch: 0, rough: 0.35, clear: 0.2, stitch: false, color: 'schwarz', note: 'wasserfest, Kanten fransen nicht, mit Hohlnieten oder Chicago-Schrauben verbinden' },
+  elastik: { name: 'Elastikband (gewebt)', thick: 1, stretch: 12, rough: 0.8, clear: 0, stitch: false, weave: true, color: 'rot', note: 'sitzt unter Spannung: 12 % kürzer zugeschnitten; Enden umnähen, Ringe einschlaufen' },
+};
+const COLORS = { schwarz: 0x141213, braun: 0x4a2c1a, cognac: 0x8a4b22, natur: 0xc49a6c, rot: 0x9c1a1f, bordeaux: 0x4f1320, weiss: 0xe9e6df, rosa: 0xd58ca0 };
+const METALS = {
+  chrom: { name: 'Chrom glänzend', color: 0xd4d7de, rough: 0.16 },
+  stahl: { name: 'Edelstahl gebürstet', color: 0xb8bcc4, rough: 0.38 },
+  schwarz: { name: 'Schwarz matt', color: 0x2a2a2e, rough: 0.55 },
+  gunmetal: { name: 'Gunmetal', color: 0x4c4e56, rough: 0.3 },
+  messing: { name: 'Messing', color: 0xc8a052, rough: 0.28 },
+  gold: { name: 'Gold', color: 0xe2b85a, rough: 0.18 },
+  rose: { name: 'Roségold', color: 0xd99c86, rough: 0.2 },
+};
+// Kettentypen: Glied außen (mm), Drahtstärke (mm), Gewicht (g/m, Richtwert Stahl), flach = Panzerkette
+const CHAINS = {
+  fein: { name: 'Ankerkette fein', L: 7, W: 5, wire: 1.2, gpm: 25 },
+  anker: { name: 'Ankerkette mittel', L: 11, W: 7.5, wire: 1.8, gpm: 60 },
+  massiv: { name: 'Ankerkette massiv', L: 17, W: 11.5, wire: 3, gpm: 170 },
+  panzer: { name: 'Panzerkette', L: 9, W: 7, wire: 1.8, gpm: 75, flat: true },
+};
 
 function levelY(body, ref, dy) {
   const L = body.L;
@@ -549,9 +761,11 @@ function thetaForX(body, x, y) { // vorderer Winkel mit Oberflächen-x = x
   return th;
 }
 
+const RINGS = ['ring', 'dring', 'heart'];
 // Ganzer Rechengang: liefert Geometrie + Zuschnitt
 function solve(body, tpl, set, over) {
   set = { ...DEFAULT_SET, ...set }; over = over || {};
+  const MAT = MATERIALS[set.mat] || MATERIALS.glatt;
   const off = set.thick / 20; // Mittellinie des Leders über der Haut (mm -> cm, halbe Dicke)
   const loops = {}, nodes = {};
   for (const l of tpl.loops) {
@@ -567,76 +781,103 @@ function solve(body, tpl, set, over) {
       s = n.s; y = levelY(body, n.ref, n.dy + (o.dy || 0));
       th = o.th != null ? o.th * DEG : n.bx ? thetaForX(body, n.bx * body.m.bpDist / 2, y) : n.th * DEG;
     }
-    const p = n.loop ? loops[n.loop].H.at(s === 'T' ? th : th).p : surfPoint(body, s, th, y, off);
-    nodes[n.id] = { ...n, s, th, y, p, nrm: surfNormal(body, s, th, y) };
+    const p = n.loop ? loops[n.loop].H.at(th).p : surfPoint(body, s, th, y, off);
+    const d = n.d || set.ringD;
+    nodes[n.id] = { ...n, s, th, y, p, d, wire: n.wire || set.wire, R: RINGS.includes(n.type) ? (d / 2 + (n.wire || set.wire) / 2) / 10 : 0, nrm: surfNormal(body, s, th, y) };
   }
-  const ringR = (set.ringD / 2 + set.wire / 2) / 10;
   const pieces = [], drawn = [];
-  const endAllow = (type, role) => {
-    if (type === 'ring') return { minus: ringR, plus: set.fold, rivet: set.rivets, label: 'Ring' };
+  // Zugaben je Ende: minus = Teil des Laufwegs im Beschlag, plus = Umschlag/Zunge/Überlappung
+  const endAllow = (N, role, chain, w) => {
+    const t = N.type;
+    if (chain) return t === 'end' ? { minus: 0, plus: 0, rivet: 0, label: 'freies Ende' } : { minus: N.R || 0, plus: 0, rivet: 0, label: 'Karabiner' };
+    if (RINGS.includes(t)) return { minus: N.R, plus: set.fold, rivet: set.rivets, label: t === 'dring' ? 'D-Ring' : t === 'heart' ? 'Herzring' : 'Ring' };
+    if (t === 'rivet') return { minus: 0, plus: w / 10, rivet: 1, label: 'Nietkreuz' };
+    if (t === 'clip') return { minus: 0.6, plus: set.fold, rivet: set.rivets, label: 'Strapshalter' };
+    if (t === 'end') return { minus: 0, plus: 1, rivet: 0, label: 'Spitze' };
     if (role === 'tongue') return { minus: 0, plus: (set.holes - 1) / 2 * set.holeGap + set.tip, rivet: 0, label: 'Zunge' };
     return { minus: set.buckleLen / 2, plus: set.fold, rivet: set.rivets, label: 'Schnalle' };
   };
-  const addPiece = (name, side, path, len, eA, eB, ease, key) => {
+  const stretchOf = (len, chain) => chain ? 0 : -len * MAT.stretch / (100 + MAT.stretch);
+  const addPiece = (o) => {
+    const { name, side, pts, len, eA, eB, ease, key, chain, width, studs, A, B, rA, rB, loop } = o;
     const minus = eA.minus + eB.minus, plus = eA.plus + eB.plus;
     const cut = len - minus + plus + ease;
-    pieces.push({ key, name, side, path: len, minus, plus, ease, cut, rivets: eA.rivet + eB.rivet, ends: eA.label + ' / ' + eB.label });
-    drawn.push({ key, pts: path });
+    pieces.push({ key, name, side, path: len, minus, plus, ease, cut, rivets: eA.rivet + eB.rivet, ends: eA.label + ' / ' + eB.label, chain: !!chain, width: chain ? 0 : width, studs: studs || 0 });
+    drawn.push({ key, pts, chain: !!chain, w: width, studs: studs || 0, a: A.id, b: B.id, roleA: rA, roleB: rB, loop });
   };
   // Verbindungsriemen
   tpl.straps.forEach((st, i) => {
     const A = nodes[st.a], B = nodes[st.b];
-    const via = (st.via || []).map((v) => { const y = levelY(body, v.ref, v.dy); const th = v.bx ? thetaForX(body, v.bx * body.m.bpDist / 2, y) : v.th * DEG; return { s: v.s, th, y, p: surfPoint(body, v.s, th, y, off) }; });
-    const tp = tautPath(body, [A, ...via, B], off);
-    if (st.chain) { // Kette: Ende sitzt mit Karabiner/Öse am Ring, keine Lederzugaben
-      const eC = { minus: ringR, plus: 0, rivet: 0, label: 'Karabiner' };
-      addPiece(st.name, st.side, tp.pts, tp.len, eC, eC, 0, 's' + i); pieces[pieces.length - 1].chain = true; drawn[drawn.length - 1].chain = true;
-      return;
-    }
-    const fit = tp.len * set.fit / 100;
-    addPiece(st.name, st.side, tp.pts, tp.len, endAllow(A.type, 'frame'), endAllow(B.type, 'frame'), fit, 's' + i);
+    const via = (st.via || []).map((v) => { if (v.crotch) { const T = body.surfs.T, y = T.ymin, c = T.c(y); return { s: 'X', th: 0, y, p: [c[0], y - off - 0.3, c[1] + v.z] }; } const y = levelY(body, v.ref, v.dy); const th = v.bx ? thetaForX(body, v.bx * body.m.bpDist / 2, y) : v.th * DEG; return { s: v.s, th, y, p: surfPoint(body, v.s, th, y, off) }; });
+    let tp = tautPath(body, [A, ...via, B], off);
+    if (st.sag) tp = sagPath(body, tp.pts, st.sag, off);
+    const width = st.w || set.width;
+    const ease = st.chain ? 0 : tp.len * set.fit / 100 + stretchOf(tp.len, false);
+    addPiece({ name: st.name, side: st.side, pts: tp.pts, len: tp.len, eA: endAllow(A, 'frame', st.chain, width), eB: endAllow(B, 'frame', st.chain, width), ease, key: st.id || 's' + i, chain: st.chain, width, studs: st.studs, A, B, rA: 'frame', rB: 'frame' });
   });
   // Schlaufen, durch Knoten in Stücke geteilt
   for (const l of tpl.loops) {
+    if (l.ghost) continue; // nur Träger für Knoten (z. B. Strumpfrand)
     const L = loops[l.id];
     const ns = tpl.nodes.filter((n) => n.loop === l.id).map((n) => nodes[n.id]).sort((a, b) => ((a.th + 2 * Math.PI) % (2 * Math.PI)) - ((b.th + 2 * Math.PI) % (2 * Math.PI)));
-    const k = ns.length;
+    const k = ns.length, width = l.w || set.width;
     for (let i = 0; i < k; i++) {
       const A = ns[i], B = ns[(i + 1) % k];
       const la = L.H.at(A.th).len, lb = L.H.at(B.th).len;
       let len = (lb - la + L.H.total) % L.H.total; if (k === 1) len = L.H.total;
-      // Pfadpunkte für die Anzeige
       let a0 = A.th, a1 = B.th; while (a1 <= a0) a1 += 2 * Math.PI; if (k === 1) a1 = a0 + 2 * Math.PI;
-      const pts = []; const nseg = 48; for (let j = 0; j <= nseg; j++) pts.push(L.H.at(lerp(a0, a1, j / nseg)).p);
-      const ease = set.ease * len / L.H.total;
+      const pts = []; const nseg = Math.max(8, Math.ceil(len / 1.2)); for (let j = 0; j <= nseg; j++) pts.push(L.H.at(lerp(a0, a1, j / nseg)).p);
+      const ease = l.chain ? 0 : set.ease * len / L.H.total + stretchOf(len, false);
       const flip = l.side === 'R';
-      const eA = endAllow(A.type, A.type === 'buckle' && !flip ? 'tongue' : 'frame');
-      const eB = endAllow(B.type, B.type === 'buckle' && flip ? 'tongue' : 'frame');
+      const rA = A.type === 'buckle' && !flip ? 'tongue' : 'frame', rB = B.type === 'buckle' && flip ? 'tongue' : 'frame';
       const part = k > 1 ? (A.type === 'buckle' || B.type === 'buckle' ? ' (Schnallenteil)' : ' (Teilstück)') : '';
-      addPiece(l.name + part, l.side, pts, len, eA, eB, ease, l.id + ':' + i);
+      const studs = l.studs ? Math.round(l.studs * len / L.H.total) : 0;
+      addPiece({ name: l.name + part, side: l.side, pts, len, eA: endAllow(A, rA, l.chain, width), eB: endAllow(B, rB, l.chain, width), ease, key: l.id + ':' + i, chain: l.chain, width, studs, A, B, rA, rB, loop: l.id });
     }
   }
+  // breite Gurte: Umfang an Ober- und Unterkante (Konturschnitt)
+  const contour = tpl.loops.filter((l) => !l.ghost && !l.chain && (l.w || set.width) >= 30).map((l) => {
+    const L = loops[l.id], h = (l.w || set.width) / 20;
+    return { name: l.name, top: loopHull(body, l.s, L.y + h, off).total, mid: L.H.total, bot: loopHull(body, l.s, L.y - h, off).total, w: l.w || set.width };
+  });
   const nodeList = Object.values(nodes);
-  const rings = nodeList.filter((n) => n.type === 'ring').length;
-  const buckles = nodeList.filter((n) => n.type === 'buckle').length;
+  const cnt = (f) => nodeList.filter(f).length;
+  const ringSizes = {};
+  for (const n of nodeList) if (RINGS.includes(n.type)) { const k = n.type + ':' + n.d; ringSizes[k] = (ringSizes[k] || 0) + 1; }
+  const rings = cnt((n) => RINGS.includes(n.type)), buckles = cnt((n) => n.type === 'buckle');
   const rivets = pieces.reduce((s, p) => s + p.rivets, 0);
-  const total = pieces.reduce((s, p) => s + (p.chain ? 0 : p.cut), 0);
+  const leather = pieces.filter((p) => !p.chain);
+  const total = leather.reduce((s, p) => s + p.cut, 0);
+  const byWidth = {}; for (const p of leather) byWidth[p.width] = (byWidth[p.width] || 0) + p.cut;
   const chain = pieces.reduce((s, p) => s + (p.chain ? p.cut : 0), 0);
-  const carabiners = pieces.filter((p) => p.chain).length * 2;
-  return { pieces, drawn, nodes: nodeList, loops, rings, buckles, rivets, keepers: buckles, total, chain, carabiners, totalWaste: total * (1 + set.waste / 100), area: total * set.width / 10, set };
+  const carabiners = pieces.filter((p) => p.chain).reduce((s, p) => s + (p.ends.split(' / ').filter((x) => x === 'Karabiner').length), 0);
+  const CH = CHAINS[set.chainType] || CHAINS.anker;
+  return {
+    pieces, drawn, nodes: nodeList, loops, rings, buckles, rivets, keepers: buckles, total, chain, carabiners, set,
+    totalWaste: total * (1 + set.waste / 100), byWidth, area: leather.reduce((s, p) => s + p.cut * p.width / 10, 0),
+    ringSizes, clips: cnt((n) => n.type === 'clip'), rivetNodes: cnt((n) => n.type === 'rivet'), studs: pieces.reduce((s, p) => s + p.studs, 0),
+    chainGram: chain / 100 * CH.gpm, material: MAT, contour,
+  };
+}
+// Hängende Kette: Mitte sinkt um sag cm (Parabel als Näherung der Kettenlinie), bleibt außerhalb des Körpers
+function sagPath(body, pts, sag, off) {
+  const n = pts.length;
+  const P = pts.map((p, i) => { const t = i / (n - 1), d = sag * 4 * t * (1 - t); return project(body, [p[0], p[1] - d, p[2]], off); });
+  let len = 0; for (let i = 1; i < P.length; i++) len += v3.len(v3.sub(P[i], P[i - 1]));
+  return { pts: P, len };
 }
 
 // Gleiche linke/rechte Teile zusammenfassen
 function groupPieces(pieces) {
   const out = [];
   for (const p of pieces) {
-    const g = out.find((q) => q.name === p.name && !!q.chain === !!p.chain && Math.abs(q.cut - p.cut) < 0.3);
+    const g = out.find((q) => q.name === p.name && !!q.chain === !!p.chain && q.width === p.width && Math.abs(q.cut - p.cut) < 0.3);
     if (g) { g.qty++; g.keys.push(p.key); } else out.push({ ...p, qty: 1, keys: [p.key] });
   }
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { hull, perim, clamp, lerp, buildBody, solve, TEMPLATES, PRESETS, MEASURES, DEFAULT_SET, groupPieces, surfPoint, surfNormal };
+if (typeof module !== 'undefined') module.exports = { CATS, hull, perim, clamp, lerp, buildBody, solve, TEMPLATES, PRESETS, MEASURES, DEFAULT_SET, groupPieces, surfPoint, surfNormal, MATERIALS, COLORS, METALS, CHAINS, v3 };
 </script>
 <script>// SPDX-License-Identifier: GPL-3.0-or-later
 // Realistischer Körper: MakeHuman-Grundmesh (CC0) + Formziele, die wie BodySlide-Slider
@@ -937,8 +1178,10 @@ const MAT = [
   ['rivets', 'Nieten je Umschlag', 'Stk.', 0, 4, 1], ['waste', 'Verschnitt', '%', 0, 40, 5],
 ];
 const KEY = 'harnisch-designer-v1';
-let S = { m: { ...PRESETS.frau }, set: { ...DEFAULT_SET }, tpl: 'body', over: {}, finish: 'Silber', sex: 'frau', model: 'mesh' };
-try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.m) S = { ...S, ...j, m: { ...S.m, ...j.m }, set: { ...S.set, ...j.set } }; } catch (e) {}
+let S = { m: { ...PRESETS.frau }, set: { ...DEFAULT_SET }, tpl: 'body', over: {}, sex: 'frau', model: 'mesh' };
+const migrate = (j) => { if (j.finish) { j.set = { ...(j.set || {}), metal: { Silber: 'chrom', Schwarz: 'schwarz', Gold: 'gold' }[j.finish] || 'chrom' }; delete j.finish; } return j; };
+try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.m) { migrate(j); S = { ...S, ...j, m: { ...S.m, ...j.m }, set: { ...S.set, ...j.set } }; } } catch (e) {}
+if (!TEMPLATES[S.tpl]) S.tpl = 'body';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); };
 const copy = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); toast(ok); } catch (e) { $('ldTxt').value = txt; $('ldTxt').closest('details').open = true; toast('Kopieren nicht erlaubt: Text steht im Feld unten'); } };
@@ -948,17 +1191,22 @@ const fld = (id, label, help, val, unit, min, max, step) => `<div class="f"><lab
 function renderForms() {
   $('meas').innerHTML = MEASURES.filter((x) => x[2]).map(([k, l, , h]) => fld('m_' + k, l, h, S.m[k], 'cm', 10, 250, 0.5)).join('');
   $('meas2').innerHTML = MEASURES.filter((x) => !x[2]).map(([k, l, , h]) => fld('m_' + k, l, h, S.m[k], 'cm', 5, 60, 0.5)).join('');
-  $('mat').innerHTML = MAT.map(([k, l, u, a, b, st]) => fld('s_' + k, l + ` (${u})`, '', S.set[k], u, a, b, st)).join('') +
-    `<div class="f"><label>Beschläge</label><div class="seg" id="fin">${['Silber', 'Schwarz', 'Gold'].map((f) => `<button data-f="${f}" class="${S.finish === f ? 'on' : ''}" style="min-height:34px;padding:4px 8px">${f}</button>`).join('')}</div></div>`;
+  const sel = (id, label, obj, cur) => `<div class="f wide"><label for="${id}">${label}</label><select id="${id}">${Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div>`;
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  $('mat').innerHTML = sel('sel_mat', 'Riemenmaterial', MATERIALS, S.set.mat) + `<div class="sub matnote">${esc((MATERIALS[S.set.mat] || MATERIALS.glatt).note)}</div>` +
+    `<div class="f wide"><label>Farbe</label><div class="sw" id="cols">${Object.entries(COLORS).map(([k, c]) => `<button data-c="${k}" class="${S.set.color === k ? 'on' : ''}" style="--c:${hex(c)}" title="${k}" aria-label="Farbe ${k}"></button>`).join('')}</div></div>` +
+    sel('sel_metal', 'Beschläge', METALS, S.set.metal) + sel('sel_chainType', 'Kette', CHAINS, S.set.chainType) +
+    MAT.map(([k, l, u, a, b, st]) => fld('s_' + k, l + ` (${u})`, '', S.set[k], u, a, b, st)).join('');
   for (const b of document.querySelectorAll('[data-p]')) b.classList.toggle('on', b.dataset.p === S.sex);
   for (const b of document.querySelectorAll('[data-mo]')) b.classList.toggle('on', b.dataset.mo === S.model);
-  const tb = (list) => list.map(([k, t]) => `<button class="tpl ${S.tpl === k ? 'on' : ''}" data-t="${k}" title="${esc(t.hint)}">${esc(t.name)}</button>`).join('');
+  const tb = (list) => list.map(([k, t]) => `<button class="tpl ${S.tpl === k ? 'on' : ''}" data-t="${k}" title="${esc(t.hint)}">${esc(t.name)}${S.custom && S.custom[k] ? ' ✎' : ''}</button>`).join('');
   const all = Object.entries(TEMPLATES);
-  $('tpls').innerHTML = `<div class="tg">Grundformen</div>${tb(all.filter(([, t]) => !t.group))}<div class="tg">Nach Handelsmodellen</div>${tb(all.filter(([, t]) => t.group))}<div class="tg tgh">${esc(TEMPLATES[S.tpl].name)}: ${esc(TEMPLATES[S.tpl].hint)}</div>`;
+  $('tpls').innerHTML = Object.entries(CATS).map(([c, cn]) => `<div class="tg">${cn}</div>${tb(all.filter(([, t]) => t.cat === c))}`).join('') + `<div class="tg tgh">${esc(TEMPLATES[S.tpl].name)}: ${esc(TEMPLATES[S.tpl].hint)}</div>`;
 }
 renderForms();
 document.addEventListener('input', (e) => {
-  const id = e.target.id || ''; const v = parseFloat(String(e.target.value).replace(',', '.'));
+  const id = e.target.id || '';
+  if (id.startsWith('sel_')) { const k = id.slice(4); S.set[k] = e.target.value; if (k === 'mat') { const M = MATERIALS[S.set.mat]; S.set.thick = M.thick; S.set.color = M.color; } renderForms(); schedule(false); return; } const v = parseFloat(String(e.target.value).replace(',', '.'));
   if (!isFinite(v)) return;
   if (id.startsWith('m_')) { S.m[id.slice(2)] = v; schedule(true); }
   else if (id.startsWith('s_')) { S.set[id.slice(2)] = v; schedule(false); }
@@ -967,21 +1215,21 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.p) { S.sex = b.dataset.p; S.m = { ...PRESETS[b.dataset.p] }; renderForms(); schedule(true, true); }
   else if (b.dataset.mo) { S.model = b.dataset.mo; renderForms(); schedule(true, true); }
-  else if (b.dataset.t) { S.tpl = b.dataset.t; renderForms(); schedule(false); }
-  else if (b.dataset.f) { S.finish = b.dataset.f; renderForms(); schedule(false); }
+  else if (b.dataset.t) { S.tpl = b.dataset.t; SEL = null; PEND = null; renderForms(); schedule(false); }
+  else if (b.dataset.c) { S.set.color = b.dataset.c; renderForms(); schedule(false); }
   else if (b.dataset.v != null) { V.ry = +b.dataset.v * Math.PI / 180; V.rx = 0.08; camUpdate(); }
 });
-$('sym').onclick = () => { S.nosym = !S.nosym; $('sym').classList.toggle('on', !S.nosym); save(); };
+$('sym').onclick = () => { S.nosym = !S.nosym; $('sym').classList.toggle('on', !S.nosym); save(); renderEdit(); };
 $('sym').classList.toggle('on', !S.nosym);
 $('reset').onclick = () => { S.over[S.tpl] = {}; schedule(false); toast('Ringe der Vorlage zurückgesetzt'); };
 $('cpProj').onclick = () => copy(JSON.stringify({ app: 'harnisch-designer', v: 1, ...S }, null, 1), 'Projekt in die Zwischenablage kopiert');
-const loadProj = (txt) => { try { const j = JSON.parse(txt); if (!j.m || !j.set) throw 0; S = { ...S, ...j, m: { ...PRESETS.frau, ...j.m }, set: { ...DEFAULT_SET, ...j.set }, over: j.over || {} }; if (!TEMPLATES[S.tpl]) S.tpl = 'body'; renderForms(); schedule(true); toast('Projekt geladen'); } catch (e) { toast('Das ist keine gültige Projektdatei'); } };
+const loadProj = (txt) => { try { const j = migrate(JSON.parse(txt)); if (!j.m || !j.set) throw 0; S = { ...S, ...j, m: { ...PRESETS.frau, ...j.m }, set: { ...DEFAULT_SET, ...j.set }, over: j.over || {} }; if (!TEMPLATES[S.tpl]) S.tpl = 'body'; renderForms(); schedule(true); toast('Projekt geladen'); } catch (e) { toast('Das ist keine gültige Projektdatei'); } };
 $('ldBtn').onclick = () => loadProj($('ldTxt').value);
 $('ldFile').onchange = (e) => { const f = e.target.files[0]; if (f) f.text().then(loadProj); };
 $('cpCsv').onclick = () => {
   if (!R) return;
   const rows = [['Nr', 'Riemen', 'Laufweg cm', 'Abzug cm', 'Zugabe Enden cm', 'Bewegungszugabe cm', 'Zuschnitt cm', 'Stueck', 'Breite mm']];
-  G.forEach((p, i) => rows.push([i + 1, p.name, fmt(p.path), fmt(p.minus), fmt(p.plus), fmt(p.ease), fmt(p.cut), p.qty, S.set.width]));
+  G.forEach((p, i) => rows.push([i + 1, p.name, fmt(p.path), fmt(p.minus), fmt(p.plus), fmt(p.ease), fmt(p.cut), p.qty, p.chain ? 'Kette' : p.width]));
   copy(rows.map((r) => r.map((c) => /[;"]/.test(c) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(';')).join('\n'), 'Zuschnittliste kopiert');
 };
 
@@ -1004,7 +1252,7 @@ function compute() {
     $('modelInfo').textContent = mesh ? 'Körper aus dem freien MakeHuman-Modell, an deine Maße angepasst.' : (S.model === 'mesh' ? 'Realistisches Modell wird geladen …' : 'Vereinfachte Schneiderpuppe, trifft die Umfänge exakt.');
     if (window.THREE) buildBodyMesh();
   }
-  const tpl = TEMPLATES[S.tpl];
+  const tpl = curTpl();
   R = solve(body, tpl, S.set, S.over[S.tpl]);
   G = groupPieces(R.pieces);
   renderTables(); save();
@@ -1012,18 +1260,28 @@ function compute() {
 }
 function renderTables() {
   $('check').innerHTML = body.check.map(([n, c, t]) => { const d = c - t; return `<span>${esc(n)}</span><span>${fmt(c)} von ${fmt(t)}</span><b style="${Math.abs(d) >= 1.5 ? 'color:var(--mut)' : ''}">${Math.abs(d) < 0.5 ? 'passt' : (d > 0 ? '+' : '−') + fmt(Math.abs(d))}</b>`; }).join('');
-  $('cut').innerHTML = G.length ? G.map((p, i) => `<tr data-k="${p.keys.join(' ')}"><td>${i + 1}</td><td>${esc(p.name)}${p.chain ? ' <span class="tag">Kette</span>' : ''}</td><td class="r">${fmt(p.path)}</td><td class="r">−${fmt(p.minus)}</td><td class="r">+${fmt(p.plus)}</td><td class="r">${p.ease >= 0 ? '+' : '−'}${fmt(Math.abs(p.ease))}</td><td class="r cut">${fmt(p.cut)} cm</td><td class="r">×${p.qty}</td></tr>`).join('') : '<tr><td colspan="8">Keine Riemen in dieser Vorlage.</td></tr>';
+  $('cut').innerHTML = G.length ? G.map((p, i) => `<tr data-k="${p.keys.join(' ')}"><td>${i + 1}</td><td>${esc(p.name)}${p.chain ? ' <span class="tag">Kette</span>' : ''}</td><td class="r">${p.chain ? '' : p.width + ' mm'}</td><td class="r">${fmt(p.path)}</td><td class="r">−${fmt(p.minus)}</td><td class="r">+${fmt(p.plus)}</td><td class="r">${p.ease >= 0 ? '+' : '−'}${fmt(Math.abs(p.ease))}</td><td class="r cut">${fmt(p.cut)} cm</td><td class="r">×${p.qty}</td></tr>`).join('') : '<tr><td colspan="9">Keine Riemen in dieser Vorlage.</td></tr>';
   const pcs = R.pieces.length;
+  const M = R.material, CH = CHAINS[S.set.chainType] || CHAINS.anker, ME = METALS[S.set.metal] || METALS.chrom;
+  const widths = Object.entries(R.byWidth).sort((a, b) => b[1] - a[1]);
+  const wTxt = widths.map(([w, l]) => `${fmt(l * (1 + S.set.waste / 100) / 100, 2)} m × ${w} mm`).join(', ');
+  const hwN = R.rings + R.buckles + R.clips + R.rivets + R.rivetNodes + R.studs + R.carabiners;
   $('tiles').innerHTML = [
-    ['Leder gesamt', fmt(R.totalWaste / 100, 2) + ' m', `inkl. ${S.set.waste} % Verschnitt, ${S.set.width} mm breit`],
+    [R.total ? 'Leder gesamt' : 'Leder', R.total ? fmt(R.totalWaste / 100, 2) + ' m' : '–', R.total ? (widths.length > 1 ? wTxt : `inkl. ${S.set.waste} % Verschnitt, ${widths[0][0]} mm breit`) : 'nur Kette'],
     ['Riemenstücke', pcs, `${G.length} verschiedene Längen`],
-    ['Beschläge', R.rings + R.buckles + R.rivets * 1, `${R.rings} Ringe, ${R.buckles} Schnallen, ${R.rivets} Nieten`],
-    ['Längster Zuschnitt', fmt(Math.max(0, ...R.pieces.filter((p) => !p.chain).map((p) => p.cut))) + ' cm', 'bestimmt die Hautlänge'],
+    R.chain ? ['Kette', fmt(R.chain / 100, 2) + ' m', `${CH.name}, ca. ${Math.round(R.chainGram)} g`] : ['Längster Zuschnitt', fmt(Math.max(0, ...R.pieces.filter((p) => !p.chain).map((p) => p.cut))) + ' cm', 'bestimmt die Hautlänge'],
+    ['Beschläge', hwN, `${R.rings} Ringe, ${R.buckles} Schnallen, ${R.rivets + R.rivetNodes} Nieten`],
   ].map(([k, v, n]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
+  const rn = { ring: 'O-Ring', dring: 'D-Ring', heart: 'Herzring' };
+  const hw = Object.entries(R.ringSizes).sort().map(([k, c]) => { const [t, d] = k.split(':'); return [`${rn[t]} ${d} mm`, c]; });
+  const bw = [...new Set(R.drawn.filter((d) => !d.chain && (R.nodes.find((n) => n.id === d.a).type === 'buckle' || R.nodes.find((n) => n.id === d.b).type === 'buckle')).map((d) => d.w))];
+  $('contour').innerHTML = R.contour.length ? 'Breite Gurte nicht gerade, sondern leicht gebogen zuschneiden (Konturschnitt). Umfang an der Kante: ' + R.contour.map((c) => `${esc(c.name)} ${c.w} mm: oben ${fmt(c.top)} cm, Mitte ${fmt(c.mid)} cm, unten ${fmt(c.bot)} cm`).join('; ') + '.' : '';
   $('hw').innerHTML = [
-    [`O-Ringe ${S.set.ringD} mm (${S.finish})`, R.rings], [`Schnallen ${S.set.width} mm (${S.finish})`, R.buckles], ['Schlaufen (Riemenhalter)', R.keepers],
-    [`Nieten (${S.set.rivets} je Umschlag)`, R.rivets], ['Löcher gesamt', R.buckles * S.set.holes],
-    ...(R.chain ? [['Kette gesamt', fmt(R.chain) + ' cm'], ['Karabiner für Ketten', R.carabiners]] : []),
+    ['Material', M.name], ['Lederstärke', fmt(S.set.thick) + ' mm'], ['Oberfläche Beschläge', ME.name],
+    ...hw, ...(R.buckles ? [[`Schnallen ${bw.join('/') || S.set.width} mm`, R.buckles], ['Schlaufen (Riemenhalter)', R.keepers], ['Löcher gesamt', R.buckles * S.set.holes]] : []),
+    ...(R.clips ? [['Strapshalter', R.clips]] : []), ...(R.rivetNodes ? [['Nietkreuzungen (Doppelnieten)', R.rivetNodes]] : []),
+    [`Nieten (${S.set.rivets} je Umschlag)`, R.rivets], ...(R.studs ? [['Ziernieten (Pyramide)', R.studs]] : []),
+    ...(R.chain ? [[`${CH.name} (${CH.L}×${CH.W} mm)`, fmt(R.chain) + ' cm'], ['Gewicht Kette (Richtwert)', Math.round(R.chainGram) + ' g'], ['Karabiner/Biegeringe', R.carabiners]] : []),
   ].map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('');
 }
 $('cut').addEventListener('mouseover', (e) => { const tr = e.target.closest('tr'); setHover(tr && tr.dataset.k ? tr.dataset.k.split(' ') : null); });
@@ -1035,9 +1293,8 @@ function setHover(keys) {
 }
 
 // --- 3D ---
-let renderer, scene, camera, bodyGrp, harnGrp, strapMeshes = [], nodeMeshes = [], bodyMeshes = [];
+let nodeObjs = {}, renderer, scene, camera, bodyGrp, harnGrp, strapMeshes = [], nodeMeshes = [], bodyMeshes = [];
 const V = { ry: 0.35, rx: 0.12, dist: 215 };
-const metalCol = () => S.finish === 'Schwarz' ? 0x2c2c30 : S.finish === 'Gold' ? 0xc9a447 : 0xc8ccd6;
 function init3D() {
   const st = $('stage');
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -1048,6 +1305,7 @@ function init3D() {
   scene.add(new THREE.HemisphereLight(0xdfe3ff, 0x30303a, 0.75));
   const d = new THREE.DirectionalLight(0xffffff, 0.75); d.position.set(-80, 120, 160); scene.add(d);
   const d2 = new THREE.DirectionalLight(0x9184d9, 0.35); d2.position.set(120, 40, -140); scene.add(d2);
+  scene.environment = envMap();
   bodyGrp = new THREE.Group(); harnGrp = new THREE.Group(); scene.add(bodyGrp, harnGrp);
   const ro = new ResizeObserver(() => { const w = st.clientWidth, h = st.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(); });
   ro.observe(st);
@@ -1062,7 +1320,7 @@ function camUpdate() {
 }
 let drawQ = false;
 function draw() { if (!renderer || drawQ) return; drawQ = true; requestAnimationFrame(() => { drawQ = false; renderer.render(scene, camera); }); }
-function clear(g) { while (g.children.length) { const c = g.children.pop(); c.geometry && c.geometry.dispose(); } }
+function clear(g) { while (g.children.length) { const c = g.children.pop(); c.traverse && c.traverse((o) => { if (o.geometry && !o.geometry.userData.cached) o.geometry.dispose(); }); } }
 function gridMesh(fn, nu, nv, mat, closeU) {
   const pos = [], idx = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) pos.push(...fn(i / nu, j / nv));
@@ -1095,61 +1353,401 @@ function normalAt(p) {
   const s = p[1] < body.surfs.T.ymin + 0.3 ? (p[0] >= 0 ? 'L' : 'R') : 'T', c = body.surfs[s].c(clamp(p[1], body.surfs[s].ymin, body.surfs[s].ymax));
   return surfNormal(body, s, Math.atan2(p[0] - c[0], p[2] - c[1]), clamp(p[1], body.surfs[s].ymin, body.surfs[s].ymax));
 }
-function ribbon(pts, w) {
-  const pos = [], idx = [], n = pts.length;
-  for (let i = 0; i < n; i++) {
-    const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
-    const tg = v3.norm(v3.sub(b, a)), nm = normalAt(p), side = v3.norm(v3.cross(tg, nm));
-    const q = v3.add(p, v3.mul(nm, 0.12));
-    pos.push(...v3.add(q, v3.mul(side, w / 2)), ...v3.add(q, v3.mul(side, -w / 2)));
-    if (i < n - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+const COLHEX = () => COLORS[S.set.color] || COLORS.schwarz;
+const METAL = () => METALS[S.set.metal] || METALS.chrom;
+// --- Leder-Oberfläche: Narbung, Kantenbrand und Naht als Canvas-Textur (2 cm je Kachel) ---
+const texCache = {};
+function leatherTex(hex, M) {
+  const key = hex + ':' + (M.stitch ? 1 : 0) + (M.weave ? 1 : 0);
+  if (texCache[key]) return texCache[key];
+  const W = 256, H = 64, cv = document.createElement('canvas'), bv = document.createElement('canvas');
+  cv.width = bv.width = W; cv.height = bv.height = H;
+  const g = cv.getContext('2d'), gb = bv.getContext('2d');
+  const im = g.createImageData(W, H), ib = gb.createImageData(W, H);
+  const base = new THREE.Color(hex), thread = base.clone().lerp(new THREE.Color(base.getHSL({}).l > 0.5 ? 0x5a4a3a : 0xd8d2c4), 0.55);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const G = 24, grid = []; for (let i = 0; i < (G + 1) * 9; i++) grid.push(rnd());
+  const vn = (x, y) => { const gx = x / W * G, gy = y / H * 8, i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, at = (a, b) => grid[(b % 9) * (G + 1) + (a % G)];
+    return lerp(lerp(at(i, j), at(i + 1, j), fx), lerp(at(i, j + 1), at(i + 1, j + 1), fx), fy); };
+  const sv = [0.15, 0.85].map((f) => f * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let b = M.weave ? 0.55 + 0.3 * Math.sin(x / W * Math.PI * 2 * 40) * Math.sin(y / H * Math.PI * 12) : 0.5 + 0.4 * (vn(x, y) - 0.5);
+    let c = base.clone().multiplyScalar(0.85 + 0.3 * b + 0.12 * (rnd() - 0.5));
+    const ed = Math.min(y, H - 1 - y) / H; if (ed < 0.05) c.multiplyScalar(0.7 + ed * 6); // polierte Kante
+    if (M.stitch) for (const s of sv) { const d = Math.abs(y - s), ph = x % 32; if (d < 2.2 && ph > 4 && ph < 26) { c = thread.clone().multiplyScalar(0.85 + 0.25 * (1 - d / 2.2)); b = 0.95; } else if (d < 2 && (ph <= 3 || ph >= 28)) { c.multiplyScalar(0.55); b = 0.1; } }
+    const k = (y * W + x) * 4;
+    im.data[k] = Math.min(255, c.r * 255); im.data[k + 1] = Math.min(255, c.g * 255); im.data[k + 2] = Math.min(255, c.b * 255); im.data[k + 3] = 255;
+    ib.data[k] = ib.data[k + 1] = ib.data[k + 2] = b * 255; ib.data[k + 3] = 255;
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  g.putImageData(im, 0, 0); gb.putImageData(ib, 0, 0);
+  const mk = (c) => { const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; return t; };
+  return (texCache[key] = { map: mk(cv), bump: mk(bv) });
 }
-const leather = (hi) => new THREE.MeshStandardMaterial({ color: hi ? 0x9184d9 : 0x1d1915, roughness: hi ? 0.5 : 0.42, metalness: 0.0, side: THREE.DoubleSide, emissive: hi ? 0x2b2741 : 0x000000 });
+let MATS = null;
+function makeMats() {
+  const M = R.material, hex = COLHEX(), t = leatherTex(hex, M), me = METAL();
+  const top = new THREE.MeshPhysicalMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 0.004, roughness: M.rough, clearcoat: M.clear, clearcoatRoughness: 0.08, metalness: 0 });
+  const edge = new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(0.62), roughness: Math.min(1, M.rough + 0.1), side: THREE.DoubleSide });
+  const hiTop = new THREE.MeshStandardMaterial({ color: 0x9184d9, roughness: 0.5, emissive: 0x2b2741 }), hiEdge = hiTop;
+  const metal = new THREE.MeshStandardMaterial({ color: me.color, metalness: 1, roughness: me.rough, envMapIntensity: 1.2 });
+  const hiMetal = new THREE.MeshStandardMaterial({ color: 0xb5abfc, metalness: 0.6, roughness: 0.3, emissive: 0x2b2741 });
+  const hole = new THREE.MeshBasicMaterial({ color: 0x050505 });
+  const tab = new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(0.9), roughness: 0.4 });
+  if (MATS) for (const k in MATS) if (MATS[k].dispose && !Array.isArray(MATS[k])) MATS[k].dispose();
+  MATS = { top, edge, hiTop, hiEdge, metal, hiMetal, hole, tab, strap: [top, edge], hiStrap: [hiTop, hiEdge] };
+}
+function envMap() { // weiches Studiolicht für Metall und Lack
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#e9ebf5'); gr.addColorStop(0.48, '#8a8ea0'); gr.addColorStop(0.52, '#3a3c48'); gr.addColorStop(1, '#141519');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = '#ffffff'; g.fillRect(40, 22, 40, 26); g.fillRect(170, 30, 30, 18); g.fillStyle = '#b5abfc'; g.fillRect(110, 40, 20, 10);
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping;
+  const pm = new THREE.PMREMGenerator(renderer); const e = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose(); return e;
+}
+// --- Geometrie-Helfer ---
+function arcLen(pts) { const c = [0]; for (let i = 1; i < pts.length; i++) c.push(c[i - 1] + v3.len(v3.sub(pts[i], pts[i - 1]))); return c; }
+function at(pts, cum, s) { // Punkt und Richtung bei Bogenlänge s
+  s = clamp(s, 0, cum[cum.length - 1]); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++;
+  const f = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
+  return { p: v3.add(pts[i - 1], v3.mul(v3.sub(pts[i], pts[i - 1]), f)), t: v3.norm(v3.sub(pts[i], pts[i - 1])) };
+}
+function trim(pts, a, b) {
+  const cum = arcLen(pts), L = cum[cum.length - 1]; if (a + b >= L - 0.2) { const m = at(pts, cum, L / 2).p; return [m, m]; }
+  const out = [at(pts, cum, a).p]; for (let i = 1; i < pts.length - 1; i++) if (cum[i] > a && cum[i] < L - b) out.push(pts[i]); out.push(at(pts, cum, L - b).p); return out;
+}
+function frames(pts, nrms) {
+  const n = pts.length, F = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    const t = v3.norm(v3.sub(b, a)), n0 = nrms ? nrms[i] : normalAt(pts[i]);
+    const sd = v3.norm(v3.cross(t, n0)), nm = v3.norm(v3.cross(sd, t));
+    F.push({ t, sd, nm });
+  }
+  return F;
+}
+// Riemen mit echtem Querschnitt: Oberseite texturiert (Gruppe 0), Kanten/Unterseite (Gruppe 1)
+function strapGeo(pts, w, th, opt = {}) {
+  const F = frames(pts, opt.nrms), cum = arcLen(pts), L = cum[cum.length - 1], n = pts.length;
+  const wAt = (i) => { if (!opt.tip) return w; const r = L - cum[i]; return r > w * 0.6 ? w : w * (0.25 + 0.75 * Math.sqrt(Math.max(0, r / (w * 0.6)))); };
+  const pos = [], uv = [], idx = [], groups = [];
+  // Abstand zur Haut je Querschnitt: Unterkante (Mitte und beide Ränder) darf nicht im Körper liegen, sonst wird angehoben
+  const lifts = pts.map((p, i) => { if (opt.nrms) return opt.lift || 0; const f = F[i], ww = wAt(i) / 2; let need = 0;
+    for (const a of [-1, 0, 1]) { const q = v3.add(v3.add(p, v3.mul(f.nm, -th / 2)), v3.mul(f.sd, a * ww)); const o = pushOut(body, q, 0.06); if (o) need = Math.max(need, v3.dot(v3.sub(o, q), f.nm)); }
+    return need + (opt.lift || 0) + 0.04; });
+  for (let k = 0; k < 2; k++) for (let i = 1; i < n - 1; i++) lifts[i] = Math.max(lifts[i], (lifts[i - 1] + lifts[i + 1]) / 2 * 0.9);
+  const C = (i, a, b) => { const f = F[i], ww = wAt(i) / 2; return v3.add(v3.add(pts[i], v3.mul(f.nm, b * th / 2 + lifts[i])), v3.mul(f.sd, a * ww)); };
+  const strip = (ca, cb, grp, tex) => {
+    const s0 = pos.length / 3, i0 = idx.length;
+    for (let i = 0; i < n; i++) { pos.push(...C(i, ...ca), ...C(i, ...cb)); uv.push((opt.u0 || 0) + cum[i] / 2, tex ? 0 : 0, (opt.u0 || 0) + cum[i] / 2, 1); }
+    for (let i = 0; i < n - 1; i++) { const k = s0 + i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    groups.push([i0, idx.length - i0, grp]);
+  };
+  strip([1, 1], [-1, 1], 0, true); strip([-1, 1], [-1, -1], 1); strip([-1, -1], [1, -1], 1); strip([1, -1], [1, 1], 1);
+  for (const i of [0, n - 1]) { const s0 = pos.length / 3, i0 = idx.length; pos.push(...C(i, 1, 1), ...C(i, -1, 1), ...C(i, -1, -1), ...C(i, 1, -1)); uv.push(0, 0, 0, 1, 1, 1, 1, 0); idx.push(...(i ? [s0, s0 + 1, s0 + 2, s0, s0 + 2, s0 + 3] : [s0, s0 + 2, s0 + 1, s0, s0 + 3, s0 + 2])); groups.push([i0, 6, 1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  for (const [s, c, m] of groups) g.addGroup(s, c, m);
+  g.computeVertexNormals(); return g;
+}
+function liftAt(p, nm, th, w) { // wie im Riemen-Querschnitt: so weit anheben, dass die Unterkante außerhalb des Körpers liegt
+  let need = 0; const sd = v3.norm(v3.cross(nm, [0, 1, 0]));
+  for (const a of [-1, 0, 1]) { const q = v3.add(v3.add(p, v3.mul(nm, -th / 2)), v3.mul(sd, a * w / 2)); const o = pushOut(body, q, 0.06); if (o) need = Math.max(need, v3.dot(v3.sub(o, q), nm)); }
+  return need + 0.04;
+}
+const basis = (x, y, z) => new THREE.Matrix4().makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z));
+function place(mesh, p, x, y, z) { mesh.matrixAutoUpdate = false; mesh.matrix.copy(basis(x, y, z)).setPosition(...p); return mesh; }
+function tubeLoop(points2d, r, seg = 64) { // geschlossene Drahtform in der xy-Ebene
+  const curve = new THREE.CatmullRomCurve3(points2d.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'centripetal');
+  return new THREE.TubeGeometry(curve, seg, r, 10, true);
+}
+const geoCache = {};
+const cached = (k, f) => { if (!geoCache[k]) { geoCache[k] = f(); geoCache[k].userData.cached = true; } return geoCache[k]; };
+function ringGeo(type, d, wire) {
+  const R0 = (d + wire) / 20, r = wire / 20;
+  if (type === 'ring') return cached('o' + d + ':' + wire, () => new THREE.TorusGeometry(R0, r, 12, 48));
+  if (type === 'dring') return cached('d' + d + ':' + wire, () => { const P = []; const w = R0 * 1.1; for (let i = 0; i <= 8; i++) P.push([-w + 2 * w * i / 8, R0 * 0.25]); for (let i = 1; i < 24; i++) { const a = Math.PI * i / 24; P.push([w * Math.cos(a), R0 * 0.25 - 1.6 * R0 * Math.sin(a)]); } return tubeLoop(P.reverse(), r, 96); });
+  return cached('h' + d + ':' + wire, () => { const P = []; for (let i = 0; i < 64; i++) { const t = i / 64 * Math.PI * 2; P.push([R0 * 0.075 * 16 * Math.pow(Math.sin(t), 3), R0 * 0.075 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) + R0 * 0.2]); } return tubeLoop(P, r, 128); });
+}
+function buckleGroup(w, mat) { // Mittelsteg-Schnalle: Rahmen, Steg, Dorn (x quer, y längs, z nach außen)
+  const g = new THREE.Group(), r = 0.13, bw = w / 2 + 0.15, bl = 0.95;
+  const P = [], rr = 0.25;
+  for (const [cx, cy, a0] of [[bw - rr, bl - rr, 0], [-bw + rr, bl - rr, 90], [-bw + rr, -bl + rr, 180], [bw - rr, -bl + rr, 270]]) for (let i = 0; i <= 4; i++) { const a = (a0 + i * 22.5) * Math.PI / 180; P.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+  g.add(new THREE.Mesh(tubeLoop(P, r, 80), mat));
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, bw * 2, 10), mat); bar.rotation.z = Math.PI / 2; g.add(bar);
+  const prong = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, bl + 0.15, 8), mat); prong.position.set(0, (bl + 0.15) / 2, r * 1.6); prong.rotation.x = -0.12; g.add(prong);
+  return g;
+}
+function rivetMesh(rad, mat) { const m = new THREE.Mesh(cached('rv' + rad, () => new THREE.SphereGeometry(rad, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.6)), mat); return m; }
+function studMesh(s, mat) { return new THREE.Mesh(cached('st' + s, () => new THREE.ConeGeometry(s, s * 1.1, 4)), mat); }
+function linkGeo(CH) { // Kettenglied: Stadion-Form, lang in x
+  return cached('l' + CH.L + CH.W + CH.wire + (CH.flat ? 'f' : ''), () => { const L = CH.L / 20 - CH.wire / 20, W = CH.W / 20 - CH.wire / 20, s = L - W, P = [];
+    for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + Math.PI * i / 11; P.push([s + W * Math.cos(a), W * Math.sin(a)]); }
+    for (let i = 0; i < 12; i++) { const a = Math.PI / 2 + Math.PI * i / 11; P.push([-s + W * Math.cos(a), W * Math.sin(a)]); }
+    const g = tubeLoop(P, CH.wire / 20, 48); if (CH.flat) g.scale(1, 1, 0.55); return g; });
+}
+function chainMesh(pts, CH, mat) {
+  const cum = arcLen(pts), Ltot = cum[cum.length - 1], pitch = (CH.L - 2 * CH.wire) / 10 * 0.98, n = Math.max(1, Math.floor(Ltot / pitch));
+  const geo = linkGeo(CH), im = new THREE.InstancedMesh(geo, mat, n), m = new THREE.Matrix4();
+  for (let k = 0; k < n; k++) {
+    const s = (k + 0.5) * Ltot / n, q = at(pts, cum, s), nm = normalAt(q.p), sd = v3.norm(v3.cross(q.t, nm)), up = v3.cross(sd, q.t);
+    const tw = CH.flat ? (k % 2 ? 0.5 : -0.5) : (k % 2 ? Math.PI / 2 : 0); // Anker: abwechselnd 90°, Panzer: flach verdreht
+    const y = v3.add(v3.mul(sd, Math.cos(tw)), v3.mul(up, Math.sin(tw))), z = v3.cross(q.t, y);
+    const p = v3.add(q.p, v3.mul(nm, CH.W / 20 * (CH.flat ? 0.3 : 0.6)));
+    m.copy(basis(q.t, y, z)).setPosition(...p); im.setMatrixAt(k, m);
+  }
+  im.instanceMatrix.needsUpdate = true; return im;
+}
+function tangentAt(nid) { // Riemenrichtung am Knoten (aus dem ersten angeschlossenen Riemen)
+  for (const d of R.drawn) { if (d.a === nid) return v3.norm(v3.sub(d.pts[Math.min(2, d.pts.length - 1)], d.pts[0])); if (d.b === nid) { const n = d.pts.length; return v3.norm(v3.sub(d.pts[n - 1], d.pts[Math.max(0, n - 3)])); } }
+  return [1, 0, 0];
+}
 function buildHarness() {
-  if (!harnGrp) return; clear(harnGrp); strapMeshes = []; nodeMeshes = [];
-  const w = S.set.width / 10;
-  const metal0 = new THREE.MeshStandardMaterial({ color: metalCol(), metalness: 0.9, roughness: 0.25, side: THREE.DoubleSide });
-  for (const d of R.drawn) { const mesh = new THREE.Mesh(ribbon(d.pts, d.chain ? 0.6 : w), d.chain ? metal0 : leather(false)); mesh.userData.key = d.key; mesh.userData.chain = !!d.chain; harnGrp.add(mesh); strapMeshes.push(mesh); }
-  const metal = new THREE.MeshStandardMaterial({ color: metalCol(), metalness: 0.85, roughness: 0.28 });
+  if (!harnGrp) return; clear(harnGrp); strapMeshes = []; nodeMeshes = []; nodeObjs = {};
+  makeMats();
+  const set = R.set, th = set.thick / 10, CH = CHAINS[set.chainType] || CHAINS.anker, N = {};
+  for (const n of R.nodes) N[n.id] = n;
+  const add = (m, key) => { if (key) m.userData.key = key; harnGrp.add(m); return m; };
+  const rivetR = Math.min(0.42, set.width / 50);
+  // Riemen und Ketten
+  const tongues = [];
+  for (const d of R.drawn) {
+    const A = N[d.a], B = N[d.b], w = d.w / 10;
+    if (d.chain) {
+      const ta = A.type === 'end' ? 0 : (A.R || 0.3), tb = B.type === 'end' ? 0 : (B.R || 0.3);
+      const pts = trim(d.pts, ta, tb);
+      const im = add(chainMesh(pts, CH, MATS.metal), d.key); im.userData.chain = true; strapMeshes.push(im);
+      for (const [E, isA] of [[A, true], [B, false]]) { // Biegering bzw. Endtropfen
+        const q = isA ? pts[0] : pts[pts.length - 1], nm = normalAt(q);
+        if (E.type === 'end') { const drop = new THREE.Mesh(cached('drop', () => new THREE.SphereGeometry(0.28, 14, 10)), MATS.metal); drop.position.set(...v3.add(q, v3.mul(nm, 0.3))); add(drop); continue; }
+        const jr = new THREE.Mesh(cached('jr' + CH.W, () => new THREE.TorusGeometry(CH.W / 20 * 0.9, CH.wire / 20, 8, 20)), MATS.metal);
+        const t = isA ? v3.norm(v3.sub(pts[1] || q, q)) : v3.norm(v3.sub(q, pts[pts.length - 2] || q));
+        add(place(jr, v3.add(q, v3.mul(nm, 0.35)), t, nm, v3.cross(t, nm)));
+      }
+      continue;
+    }
+    const endTrim = (E, role) => RINGS_UI.includes(E.type) ? E.R : E.type === 'clip' ? 0.6 : 0;
+    const pts = trim(d.pts, endTrim(A, d.roleA), endTrim(B, d.roleB));
+    const mesh = add(new THREE.Mesh(strapGeo(pts, w, th, { tip: B.type === 'end' }), MATS.strap), d.key); strapMeshes.push(mesh);
+    const cum = arcLen(pts), L = cum[cum.length - 1];
+    for (const [E, role, isA] of [[A, d.roleA, true], [B, d.roleB, false]]) {
+      const sAt = (s) => { const q = at(pts, cum, isA ? s : L - s); return { p: q.p, t: isA ? q.t : v3.mul(q.t, -1) }; };
+      const top = (q, h = 0) => { const nm = normalAt(q.p); return v3.add(q.p, v3.mul(nm, th / 2 + h + liftAt(q.p, nm, th, w))); };
+      if (RINGS_UI.includes(E.type) || (E.type === 'buckle' && role === 'frame') || E.type === 'clip') {
+        // Umschlag um Draht/Steg: halbe Schlaufe, dann Nieten
+        const q0 = sAt(0), nm = normalAt(q0.p), rw = (E.wire || set.wire) / 20 + th / 2 + 0.02, out = v3.mul(q0.t, -1), arc = [], an = [];
+        for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; arc.push(v3.add(v3.add(q0.p, v3.mul(nm, rw * Math.cos(a))), v3.mul(out, rw * Math.sin(a)))); an.push(v3.add(v3.mul(nm, Math.cos(a)), v3.mul(out, Math.sin(a)))); }
+        add(new THREE.Mesh(strapGeo(arc, w, th, { nrms: an }), MATS.strap));
+        const k = Math.max(0, set.rivets), s0 = (E.type === 'buckle' ? 2.2 : 0.9), gap = Math.min(1.1, Math.max(0.6, set.fold * 0.35));
+        for (let i = 0; i < k; i++) {
+          const across = w >= 2.4 && k === 2; const q = sAt(across ? s0 + gap / 2 : s0 + i * gap);
+          const sd = v3.norm(v3.cross(q.t, normalAt(q.p))), p = v3.add(top(q), across ? v3.mul(sd, (i ? -1 : 1) * w / 4) : [0, 0, 0]);
+          add(place(rivetMesh(rivetR, MATS.metal), p, q.t, v3.cross(normalAt(q.p), q.t), normalAt(q.p)));
+        }
+        if (E.type === 'buckle') { // Lederschlaufe hinter der Schnalle
+          const q = sAt(1.4), nm2 = normalAt(q.p), sd = v3.norm(v3.cross(q.t, nm2)), kp = [];
+          for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; kp.push(v3.add(v3.add(q.p, v3.mul(sd, (w / 2 + th) * Math.cos(a))), v3.mul(nm2, th * 1.6 * Math.sin(a) + th * 0.2))); }
+          add(new THREE.Mesh(strapGeo(kp, 0.7, th * 0.7, { nrms: kp.map((_, i) => { const a = Math.PI * i / 12; return v3.add(v3.mul(sd, Math.cos(a)), v3.mul(nm2, Math.sin(a))); }) }), MATS.strap));
+        }
+      }
+      if (E.type === 'buckle' && role === 'tongue') tongues.push({ E, d, pts: isA ? pts : pts.slice().reverse(), w });
+      if (E.type === 'end') {} // Spitze ist im Querschnitt verjüngt
+    }
+    // Ziernieten
+    if (d.studs) for (let i = 0; i < d.studs; i++) { const q = at(pts, cum, (i + 0.5) * L / d.studs), nm = normalAt(q.p); const st = studMesh(Math.min(0.35, w / 6), MATS.metal); add(place(st, v3.add(q.p, v3.mul(nm, th / 2 + 0.17 + liftAt(q.p, nm, th, w))), q.t, nm, v3.cross(q.t, nm))); }
+  }
+  // Zungen: laufen durch die Schnalle und liegen auf dem Gegenstück; Löcher mittig um den Dorn
+  for (const T of tongues) {
+    const other = R.drawn.find((x) => x !== T.d && (x.a === T.E.id || x.b === T.E.id));
+    const lenT = (set.holes - 1) / 2 * set.holeGap + set.tip;
+    const holes = []; for (let i = 0; i < set.holes; i++) holes.push((i - (set.holes - 1) / 2) * set.holeGap);
+    if (other) {
+      const op = other.a === T.E.id ? other.pts : other.pts.slice().reverse(), oc = arcLen(op), ov = [];
+      for (let s = 0; s <= lenT + 0.01; s += 0.6) ov.push(at(op, oc, Math.min(s, lenT)).p);
+      if (ov.length >= 2) {
+        add(new THREE.Mesh(strapGeo(ov, T.w, th, { lift: th * 1.05, tip: true }), MATS.strap));
+        const cc = arcLen(ov); for (const h of holes) if (h > 0.4 && h < lenT - 0.8) { const q = at(ov, cc, h), nm = normalAt(q.p); const c = new THREE.Mesh(cached('hole', () => new THREE.CircleGeometry(0.16, 12)), MATS.hole); add(place(c, v3.add(q.p, v3.mul(nm, th * 1.6 + 0.02)), q.t, v3.cross(nm, q.t), nm)); }
+      }
+    }
+    const tc = arcLen(T.pts); for (const h of holes) if (h < -0.4) { const q = at(T.pts, tc, -h), nm = normalAt(q.p); const c = new THREE.Mesh(cached('hole', () => new THREE.CircleGeometry(0.16, 12)), MATS.hole); add(place(c, v3.add(q.p, v3.mul(nm, th / 2 + 0.02)), q.t, v3.cross(nm, q.t), nm)); }
+  }
+  // Beschläge an den Knoten
   for (const n of R.nodes) {
-    let mesh;
-    if (n.type === 'ring') { const r = (S.set.ringD + S.set.wire) / 20; mesh = new THREE.Mesh(new THREE.TorusGeometry(r, S.set.wire / 20, 10, 28), metal); }
-    else { mesh = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, S.set.buckleLen, 0.35), metal); }
-    const nm = new THREE.Vector3(...n.nrm);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nm);
-    if (n.type === 'buckle') { const tg = new THREE.Vector3(0, 1, 0).applyQuaternion(mesh.quaternion); const want = new THREE.Vector3(...v3.norm(v3.cross(n.nrm, [0, 1, 0]))); const ang = tg.angleTo(want); mesh.rotateZ(ang); }
-    mesh.position.set(...v3.add(n.p, v3.mul(n.nrm, 0.25)));
-    mesh.userData.node = n.id; harnGrp.add(mesh); nodeMeshes.push(mesh);
+    const nm = n.nrm, p = v3.add(n.p, v3.mul(nm, 0.25)), t = tangentAt(n.id);
+    let obj = null;
+    if (RINGS_UI.includes(n.type)) {
+      const m = new THREE.Mesh(ringGeo(n.type, n.d, n.wire || set.wire), MATS.metal);
+      let x = v3.norm(v3.cross([0, 1, 0], nm)); if (!isFinite(x[0])) x = [1, 0, 0]; const y = v3.cross(nm, x); // y zeigt nach oben: D-Bogen und Herzspitze hängen nach unten
+      obj = place(m, p, x, y, nm);
+    } else if (n.type === 'buckle') {
+      const w = ((R.drawn.find((d) => d.a === n.id || d.b === n.id) || {}).w || set.width) / 10;
+      const sd = v3.norm(v3.cross(t, nm)); obj = buckleGroup(w, MATS.metal); obj.matrixAutoUpdate = false; obj.matrix.copy(basis(sd, t, v3.cross(sd, t))).setPosition(...v3.add(n.p, v3.mul(nm, th * 0.9)));
+    } else if (n.type === 'rivet') {
+      obj = place(rivetMesh(rivetR * 1.1, MATS.metal), v3.add(n.p, v3.mul(nm, th * 1.5)), t, v3.cross(nm, t), nm);
+    } else if (n.type === 'clip') { // Strapshalter: Metallbügel mit Gummiknopf
+      const g = new THREE.Group(), sdw = 0.9; const fr = new THREE.Mesh(cached('clipf', () => tubeLoop([[-sdw, 1.2], [sdw, 1.2], [sdw * 0.6, -1.2], [-sdw * 0.6, -1.2]], 0.08, 40)), MATS.metal); g.add(fr);
+      const tb = new THREE.Mesh(cached('clipt', () => new THREE.SphereGeometry(0.45, 14, 10)), MATS.tab); tb.scale.set(1, 1.2, 0.45); tb.position.set(0, -1.6, 0.1); g.add(tb);
+      let x = v3.norm(v3.cross([0, 1, 0], nm)); obj = g; g.matrixAutoUpdate = false; g.matrix.copy(basis(x, v3.cross(nm, x), nm)).setPosition(...p);
+    }
+    if (obj) { add(obj); nodeObjs[n.id] = obj; }
+    const pk = new THREE.Mesh(cached('pick', () => new THREE.SphereGeometry(1, 8, 6)), new THREE.MeshBasicMaterial({ visible: false }));
+    pk.scale.setScalar(Math.max(1, n.R || 0)); pk.position.set(...p); pk.userData.node = n.id; harnGrp.add(pk); nodeMeshes.push(pk);
   }
   paintStraps();
 }
-function paintStraps() { for (const m of strapMeshes) { if (m.userData.chain) continue; const hi = !!hover && hover.includes(m.userData.key); if (m.userData.hi !== hi) { m.material.dispose(); m.material = leather(hi); m.userData.hi = hi; } } draw(); }
+const RINGS_UI = ['ring', 'dring', 'heart'];
+function paintStraps() {
+  for (const [id, o] of Object.entries(nodeObjs)) { const on = (SEL && SEL.kind === 'node' && SEL.id === id) || PEND === id; o.traverse((x) => { if (x.isMesh && (x.material === MATS.metal || x.material === MATS.hiMetal)) x.material = on ? MATS.hiMetal : MATS.metal; }); }
+  for (const m of strapMeshes) { const hi = (!!hover && hover.includes(m.userData.key)) || (!!SEL && SEL.key === m.userData.key); if (m.userData.hi !== hi) { m.material = m.userData.chain ? (hi ? MATS.hiMetal : MATS.metal) : (hi ? MATS.hiStrap : MATS.strap); m.userData.hi = hi; } } draw(); }
 // --- Maus: drehen, zoomen, Ringe ziehen ---
 function bindPointer(cv) {
   const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
-  let drag = null;
+  let drag = null, down = null;
   const pick = (e, list) => { const r = cv.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mv, camera); return ray.intersectObjects(list, false)[0]; };
   cv.addEventListener('pointerdown', (e) => {
-    cv.setPointerCapture(e.pointerId);
-    const h = pick(e, nodeMeshes);
+    cv.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY };
+    const h = MODE === 'move' && pick(e, nodeMeshes);
     drag = h ? { node: h.object.userData.node, shift: e.shiftKey } : { orbit: true, x: e.clientX, y: e.clientY };
     cv.style.cursor = 'grabbing';
   });
   cv.addEventListener('pointermove', (e) => {
-    if (!drag) { const h = pick(e, nodeMeshes.concat(strapMeshes)); cv.style.cursor = h ? (h.object.userData.node ? 'move' : 'pointer') : 'grab'; const k = h && h.object.userData.key; if ((k || null) !== (hover && hover.length === 1 ? hover[0] : null)) setHover(k ? [k] : null); return; }
+    if (!drag) { const h = pick(e, nodeMeshes.concat(strapMeshes)); cv.style.cursor = h ? (h.object.userData.node ? (MODE === 'move' ? 'move' : 'pointer') : (MODE === 'insert' ? 'copy' : 'pointer')) : (MODE === 'insert' ? 'crosshair' : 'grab'); const k = h && h.object.userData.key; if ((k || null) !== (hover && hover.length === 1 ? hover[0] : null)) setHover(k ? [k] : null); return; }
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) return;
     if (drag.orbit) { V.ry -= (e.clientX - drag.x) * 0.008; V.rx = clamp(V.rx + (e.clientY - drag.y) * 0.006, -0.6, 1.0); drag.x = e.clientX; drag.y = e.clientY; camUpdate(); return; }
     const h = pick(e, bodyMeshes); if (!h) return;
-    moveNode(drag.node, [h.point.x, h.point.y, h.point.z], drag.shift);
+    drag.moved = true; moveNode(drag.node, [h.point.x, h.point.y, h.point.z], drag.shift);
   });
-  const up = () => { if (drag && !drag.orbit) save(); drag = null; cv.style.cursor = 'grab'; };
+  const up = (e) => {
+    const click = down && e && e.type === 'pointerup' && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5;
+    if (drag && !drag.orbit && drag.moved) save();
+    drag = null; down = null; cv.style.cursor = 'grab';
+    if (!click) return;
+    const hn = pick(e, nodeMeshes); if (hn) return clickNode(hn.object.userData.node);
+    const hs = pick(e, strapMeshes); if (hs) return clickStrap(hs.object.userData.key, [hs.point.x, hs.point.y, hs.point.z]);
+    const hb = pick(e, bodyMeshes); if (hb && MODE === 'insert') return addFreeRing([hb.point.x, hb.point.y, hb.point.z]);
+    SEL = null; PEND = null; renderEdit(); paintStraps();
+  };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', (e) => { e.preventDefault(); V.dist = clamp(V.dist * (1 + Math.sign(e.deltaY) * 0.08), 60, 400); camUpdate(); }, { passive: false });
 }
+// --- Bearbeiten: Ringe und Riemen selbst setzen ---
+let SEL = null, PEND = null, MODE = 'move', uid = 0;
+const newId = (p) => p + Date.now().toString(36).slice(-4) + (uid++);
+function curTpl() { return (S.custom && S.custom[S.tpl]) || TEMPLATES[S.tpl]; }
+function editable() { // erste Änderung: Vorlage als eigene Kopie ablegen
+  S.custom = S.custom || {};
+  if (!S.custom[S.tpl]) { const t = JSON.parse(JSON.stringify(TEMPLATES[S.tpl])); t.straps.forEach((st, i) => { st.id = 's' + i; }); S.custom[S.tpl] = t; }
+  return S.custom[S.tpl];
+}
+const symIds = (id, list) => { const m = mirrorId(id); return !S.nosym && m && list.find((x) => x.id === m) ? [id, m] : [id]; };
+function changed(msg) { save(); renderForms(); schedule(false); if (msg) toast(msg); setTimeout(renderEdit, 0); }
+function nodeFromPoint(p) {
+  const T = body.surfs.T;
+  if (p[1] < T.ymin + 0.3) { const s = p[0] >= 0 ? 'L' : 'R', c = body.surfs[s].c(p[1]); return { s, th: Math.atan2(p[0] - c[0], p[2] - c[1]) / DEG, ref: 'yW', dy: p[1] - body.L.yW }; }
+  const y = clamp(p[1], T.ymin + 0.3, T.ymax - 0.3), c = T.c(y);
+  return { s: 'T', th: Math.atan2(p[0] - c[0], p[2] - c[1]) / DEG, ref: 'yW', dy: y - body.L.yW };
+}
+function clickNode(id) {
+  if (MODE === 'connect') {
+    if (PEND && PEND !== id) { const t = editable(), k = newId('u'); t.straps.push({ id: k, name: 'Eigener Riemen', a: PEND, b: id }); PEND = null; SEL = { kind: 'strap', key: k }; return changed('Riemen gezogen'); }
+    PEND = id; SEL = { kind: 'node', id }; renderEdit(); paintStraps(); return;
+  }
+  SEL = { kind: 'node', id }; renderEdit(); paintStraps();
+}
+function clickStrap(key, p) {
+  if (MODE === 'insert') return insertRing(key, p);
+  SEL = { kind: 'strap', key, p }; renderEdit(); paintStraps();
+}
+function addFreeRing(p) {
+  const t = editable(), id = newId('r'); t.nodes.push({ id, type: 'ring', ...nodeFromPoint(p) });
+  SEL = { kind: 'node', id }; changed('Ring gesetzt: jetzt mit „Riemen ziehen“ verbinden');
+}
+function insertRing(key, p) {
+  const t = editable(), id = newId('r');
+  if (key.includes(':')) { // Gurt: Ring sitzt auf dem Gurt
+    const L = t.loops.find((l) => l.id === key.split(':')[0]), y = R.loops[L.id].y, c = body.surfs[L.s].c(y);
+    t.nodes.push({ id, type: 'ring', loop: L.id, th: Math.atan2(p[0] - c[0], p[2] - c[1]) / DEG });
+  } else { // Riemen teilen, Zwischenpunkte auf die passende Hälfte verteilen
+    const st = t.straps.find((x) => x.id === key); if (!st) return;
+    const d = R.drawn.find((x) => x.key === key), near = (q) => { let bi = 0, bd = Infinity; d.pts.forEach((pt, i) => { const dd = v3.len(v3.sub(pt, q)); if (dd < bd) { bd = dd; bi = i; } }); return bi; };
+    const cut = near(p), via = st.via || [];
+    const vp = (v) => { if (v.crotch) { const T = body.surfs.T, c = T.c(T.ymin); return [c[0], T.ymin, c[1] + v.z]; } const y = levelY(body, v.ref, v.dy), th = v.bx ? thetaForX(body, v.bx * body.m.bpDist / 2, y) : v.th * DEG; return surfPoint(body, v.s, th, y); };
+    const A = via.filter((v) => near(vp(v)) < cut), B = via.filter((v) => near(vp(v)) >= cut);
+    t.nodes.push({ id, type: 'ring', ...nodeFromPoint(d.pts[cut]) });
+    const i = t.straps.indexOf(st);
+    t.straps.splice(i, 1, { ...st, id: newId('u'), b: id, via: A }, { ...st, id: newId('u'), a: id, via: B });
+  }
+  SEL = { kind: 'node', id }; changed('Ring eingefügt');
+}
+function delNode(id) {
+  const t = editable(), ids = symIds(id, t.nodes);
+  t.nodes = t.nodes.filter((n) => !ids.includes(n.id)); t.straps = t.straps.filter((st) => !ids.includes(st.a) && !ids.includes(st.b));
+  t.loops = t.loops.filter((l) => l.ghost || t.nodes.some((n) => n.loop === l.id));
+  SEL = null; changed(ids.length > 1 ? 'Ring und Gegenstück gelöscht' : 'Ring gelöscht');
+}
+function delStrap(key) {
+  const t = editable();
+  if (key.includes(':')) { const ids = symIds(key.split(':')[0], t.loops); const gone = t.nodes.filter((n) => ids.includes(n.loop)).map((n) => n.id);
+    t.loops = t.loops.filter((l) => !ids.includes(l.id)); t.nodes = t.nodes.filter((n) => !gone.includes(n.id)); t.straps = t.straps.filter((st) => !gone.includes(st.a) && !gone.includes(st.b)); }
+  else { const st = t.straps.find((x) => x.id === key); const twin = !S.nosym && st && st.side && t.straps.find((x) => x !== st && x.name === st.name && x.side && x.side !== st.side && x.a === mirrorId(st.a) && x.b === mirrorId(st.b));
+    t.straps = t.straps.filter((x) => x !== st && x !== twin); }
+  SEL = null; changed('gelöscht');
+}
+function setNode(id, f) { const t = editable(); for (const k of symIds(id, t.nodes)) Object.assign(t.nodes.find((n) => n.id === k), f); changed(); }
+function setStrap(key, f) {
+  const t = editable();
+  if (key.includes(':')) { for (const k of symIds(key.split(':')[0], t.loops)) Object.assign(t.loops.find((l) => l.id === k), f); }
+  else { const st = t.straps.find((x) => x.id === key); if (!st) return; const twin = !S.nosym && st.side && t.straps.find((x) => x !== st && x.name === st.name && x.side && x.side !== st.side && x.a === mirrorId(st.a) && x.b === mirrorId(st.b)); Object.assign(st, f); if (twin) Object.assign(twin, f); }
+  changed();
+}
+const TYPES = [['ring', 'O-Ring'], ['dring', 'D-Ring'], ['heart', 'Herzring'], ['buckle', 'Schnalle'], ['rivet', 'Nietkreuzung'], ['clip', 'Strapshalter'], ['end', 'freies Ende']];
+function renderEdit() {
+  const el = $('edit'); if (!el) return;
+  for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === MODE);
+  const t = curTpl(), custom = S.custom && S.custom[S.tpl];
+  const foot = custom ? `<button data-ed="resetTpl">Vorlage zurücksetzen</button>` : '';
+  const num = (k, label, v, unit, min, max, step) => `<label class="ef">${label}<input type="number" data-ek="${k}" value="${v}" min="${min}" max="${max}" step="${step}"> ${unit}</label>`;
+  let h = '';
+  if (MODE === 'connect' && !PEND) h = '<b>Riemen ziehen</b><p>Ersten Ring anklicken, dann den zweiten.</p>';
+  else if (MODE === 'connect') h = '<b>Riemen ziehen</b><p>Jetzt den zweiten Ring anklicken.</p>';
+  else if (MODE === 'insert') h = '<b>Ring einfügen</b><p>Auf einen Riemen klicken: er wird dort geteilt. Auf den Körper klicken: freier Ring.</p>';
+  if (SEL && SEL.kind === 'node') {
+    const n = t.nodes.find((x) => x.id === SEL.id), rn = R.nodes.find((x) => x.id === SEL.id);
+    if (n) { const isRing = ['ring', 'dring', 'heart'].includes(n.type);
+      h += `<b>${esc((TYPES.find((x) => x[0] === n.type) || [, n.type])[1])} ${esc(n.id)}</b>${n.loop ? `<span class="sub"> auf ${esc((t.loops.find((l) => l.id === n.loop) || {}).name || '')}</span>` : ''}
+      <label class="ef">Art <select data-ek="type">${TYPES.map(([k, l]) => `<option value="${k}" ${k === n.type ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${isRing ? num('d', 'Innen-Ø', rn ? rn.d : S.set.ringD, 'mm', 8, 120, 1) + num('wire', 'Draht', n.wire || S.set.wire, 'mm', 1, 10, 0.5) : ''}
+      <div class="seg"><button data-ed="delNode">Löschen</button><button data-ed="connectFrom">Riemen von hier ziehen</button></div>`; }
+  } else if (SEL && SEL.kind === 'strap') {
+    const isLoop = SEL.key.includes(':'), obj = isLoop ? t.loops.find((l) => l.id === SEL.key.split(':')[0]) : t.straps.find((x) => x.id === SEL.key);
+    const piece = R.pieces.find((p) => p.key === SEL.key);
+    if (obj) h += `<b>${esc(obj.name)}</b>${isLoop ? '<span class="sub"> (ganzer Gurt)</span>' : ''}${piece ? `<p>Zuschnitt ${fmt(piece.cut)} cm</p>` : ''}
+      <label class="ef">Name <input type="text" data-ek="name" value="${esc(obj.name)}"></label>
+      ${num('w', 'Breite', obj.w || S.set.width, 'mm', 5, 100, 1)}
+      <label class="ef"><input type="checkbox" data-ek="chain" ${obj.chain ? 'checked' : ''}> als Kette</label>
+      ${!isLoop && obj.chain ? num('sag', 'Durchhang', obj.sag || 0, 'cm', 0, 20, 0.5) : ''}
+      <div class="seg"><button data-ed="delStrap">${isLoop ? 'Gurt löschen' : 'Löschen'}</button>${SEL.p ? '<button data-ed="insHere">Ring hier einfügen</button>' : ''}</div>`;
+  }
+  if (!h) h = '<b>Bearbeiten</b><p>Ring oder Riemen anklicken, um Größe, Art oder Breite zu ändern. Ringe ziehen verschiebt sie.</p>';
+  el.innerHTML = h + (S.nosym ? '' : '<p class="sub">Symmetrisch: Änderungen gelten auch für die Gegenseite.</p>') + foot;
+}
+document.addEventListener('change', (e) => {
+  const k = e.target.dataset && e.target.dataset.ek; if (!k || !SEL) return;
+  let v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? parseFloat(String(e.target.value).replace(',', '.')) : e.target.value;
+  if (typeof v === 'number' && !isFinite(v)) return;
+  if (SEL.kind === 'node') setNode(SEL.id, { [k]: v }); else setStrap(SEL.key, { [k]: v });
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ed],[data-mode]'); if (!b) return;
+  if (b.dataset.mode) { MODE = b.dataset.mode; PEND = null; renderEdit(); paintStraps(); return; }
+  const a = b.dataset.ed;
+  if (a === 'delNode') delNode(SEL.id);
+  else if (a === 'delStrap') delStrap(SEL.key);
+  else if (a === 'insHere') insertRing(SEL.key, SEL.p);
+  else if (a === 'connectFrom') { MODE = 'connect'; PEND = SEL.id; renderEdit(); paintStraps(); }
+  else if (a === 'resetTpl') { delete S.custom[S.tpl]; S.over[S.tpl] = {}; SEL = null; changed('Vorlage zurückgesetzt'); }
+});
 const mirrorId = (id) => /L$/.test(id) ? id.slice(0, -1) + 'R' : /R$/.test(id) ? id.slice(0, -1) + 'L' : null;
 function moveNode(id, p, shift) {
-  const tpl = TEMPLATES[S.tpl], O = (S.over[S.tpl] = S.over[S.tpl] || {});
+  const tpl = curTpl(), O = (S.over[S.tpl] = S.over[S.tpl] || {});
   const def = tpl.nodes.find((n) => n.id === id), cur = R.nodes.find((n) => n.id === id);
   const set = (nid, f) => { O[nid] = { ...(O[nid] || {}), ...f }; };
   if (def.loop) {
@@ -1171,7 +1769,8 @@ function moveNode(id, p, shift) {
   }
   schedule(false);
 }
-compute();
+compute(); renderEdit();
+window.__harnisch = { get R() { return R; }, get S() { return S; }, clickNode, clickStrap, insertRing, delNode, delStrap, setNode, setStrap, addFreeRing, setMode: (m) => { MODE = m; renderEdit(); } }; // für Tests
 if (window.THREE) init3D(); else { $('loading').textContent = '3D-Bibliothek konnte nicht geladen werden. Die Berechnung funktioniert trotzdem.'; }
 // Realistisches Körpermodell nachladen (MakeHuman, CC0)
 fetch('data/body.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { D = MeshBody.load(j); if (S.model === 'mesh') schedule(true, true); })
